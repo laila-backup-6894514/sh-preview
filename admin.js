@@ -1,0 +1,249 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+const f=n=>Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2});
+const SECTIONS={frozen:"مجمدات",snacks:"مقرمشات وتسالي"};
+
+let PRODUCTS=[], SETTINGS=null, editing=null, photoUrl="";
+
+function msg(text,ok){
+  const m=$("msg");
+  m.className="msg "+(ok?"ok":"er");
+  m.textContent=text;
+  clearTimeout(m._t);
+  m._t=setTimeout(()=>{m.className="msg";m.textContent=""},4500);
+  m.scrollIntoView({block:"center",behavior:"smooth"});
+}
+
+/* ---------- boot ---------- */
+(async function boot(){
+  const t=await token();
+  if(t){showApp()}else{showLogin()}
+})();
+function showLogin(){$("loginBox").classList.remove("hide");$("app").classList.add("hide")}
+function showApp(){
+  $("loginBox").classList.add("hide");$("app").classList.remove("hide");
+  loadProducts();loadSettings();
+}
+$("loginBtn").onclick=async()=>{
+  const pw=$("pw").value;
+  if(!pw){$("loginMsg").className="msg er";$("loginMsg").textContent="اكتب كلمة السر";return}
+  $("loginBtn").disabled=true;$("loginBtn").textContent="بيدخل...";
+  const r=await signIn(pw);
+  $("loginBtn").disabled=false;$("loginBtn").textContent="دخول";
+  if(r.ok){$("loginMsg").className="msg";$("loginMsg").textContent="";$("pw").value="";showApp()}
+  else{$("loginMsg").className="msg er";$("loginMsg").textContent=r.msg||"كلمة السر غلط"}
+};
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
+$("logout").onclick=()=>{clearSess();location.reload()};
+
+/* ---------- tabs ---------- */
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-t]");if(!b)return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  ["products","phones","delivery","telegram","password"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.t));
+});
+
+/* ---------- products ---------- */
+async function loadProducts(){
+  try{
+    PRODUCTS=await api("/rest/v1/products?select=*&order=sort.asc,created_at.asc");
+    renderProducts();
+  }catch(e){msg(e.message==="not-signed-in"?"الجلسة انتهت، سجّل دخول تاني":"مش قادر أجيب الأصناف: "+e.message,false)}
+}
+function renderProducts(){
+  const box=$("prodList");
+  if(!PRODUCTS.length){box.innerHTML='<p style="color:#7d766a;font-size:13px">مفيش أصناف لسه. اضغط «أضف صنف جديد».</p>';return}
+  box.innerHTML=PRODUCTS.map(p=>{
+    const off=p.old_price&&Number(p.old_price)>Number(p.price);
+    const img=p.photo?'<img src="'+esc(p.photo)+'" alt="">':esc((p.name||"؟").charAt(0));
+    return '<div class="row"><div class="thumb">'+img+'</div><div class="t"><b>'+esc(p.name)+
+      '<span class="tag">'+esc(SECTIONS[p.section]||"")+'</span>'+(off?'<span class="tag off">خصم</span>':'')+(p.active?'':'<span class="tag hid">مخفي</span>')+'</b>'+
+      '<small>'+f(p.price)+' ج'+(off?' — قبل الخصم '+f(p.old_price)+' ج':'')+(p.note?' — '+esc(p.note):'')+'</small></div>'+
+      '<button class="btn gh sm" type="button" data-edit="'+esc(p.id)+'">تعديل</button></div>';
+  }).join("");
+  box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openForm(PRODUCTS.find(p=>String(p.id)===b.dataset.edit)));
+}
+$("newProduct").onclick=()=>openForm(null);
+$("cancelProduct").onclick=()=>{$("formCard").classList.add("hide");editing=null};
+function openForm(p){
+  editing=p||null;photoUrl=p?(p.photo||""):"";
+  $("formTitle").textContent=p?"تعديل صنف":"صنف جديد";
+  $("fName").value=p?p.name:"";
+  $("fSection").value=p?p.section:"frozen";
+  $("fPrice").value=p?p.price:"";
+  $("fOld").value=p&&p.old_price?p.old_price:"";
+  $("fNote").value=p?p.note:"";
+  $("fSort").value=p?p.sort:0;
+  $("fPhoto").value="";
+  setActive(p?!!p.active:true);
+  drawPhotoPrev();
+  $("delProduct").classList.toggle("hide",!p);
+  $("formCard").classList.remove("hide");
+  $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function setActive(v){$("fActive").classList.toggle("on",v);$("fActiveL").textContent=v?"ظاهر":"مخفي";$("fActive").dataset.v=v?"1":"0"}
+$("fActive").onclick=()=>setActive($("fActive").dataset.v!=="1");
+function drawPhotoPrev(){
+  $("photoPrev").innerHTML=photoUrl?'<img src="'+esc(photoUrl)+'" style="max-width:120px;border-radius:12px">':'';
+}
+$("fPhoto").onchange=()=>{
+  const file=$("fPhoto").files[0];if(!file)return;
+  $("photoPrev").textContent="بنجهز الصورة...";
+  compress(file).then(async blob=>{
+    try{
+      const t=await token();
+      const name="p-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+      const r=await fetch(SB+"/storage/v1/object/photos/"+name,{method:"POST",
+        headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"image/jpeg","x-upsert":"true","cache-control":"31536000"},
+        body:blob});
+      if(!r.ok)throw new Error("upload "+r.status);
+      photoUrl=SB+"/storage/v1/object/public/photos/"+name;
+      drawPhotoPrev();
+    }catch(e){$("photoPrev").textContent="فشل رفع الصورة، جرّب صورة تانية";photoUrl=editing?(editing.photo||""):""}
+  }).catch(()=>{$("photoPrev").textContent="مش قادر أقرا الصورة دي"});
+};
+function compress(file){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=900;let w=img.width,h=img.height;
+      if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+      const c=document.createElement("canvas");c.width=w;c.height=h;
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+      c.toBlob(b=>b?res(b):rej(new Error("blob")),"image/jpeg",0.72);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror=rej;
+    img.src=URL.createObjectURL(file);
+  });
+}
+$("saveProduct").onclick=async()=>{
+  const name=$("fName").value.trim(), section=$("fSection").value;
+  const price=Number($("fPrice").value), old=Number($("fOld").value);
+  const note=$("fNote").value.trim(), sort=Number($("fSort").value)||0;
+  if(name.length<2){msg("اكتب اسم الصنف",false);return}
+  if(!(price>0)){msg("اكتب سعر أكبر من صفر",false);return}
+  if(old&&!(old>price)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
+  const body={name:name,section:section,price:price,old_price:old?old:null,note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
+  const btn=$("saveProduct");btn.disabled=true;btn.textContent="بيحفظ...";
+  try{
+    if(editing){await api("/rest/v1/products?id=eq."+encodeURIComponent(editing.id),{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)})}
+    else{await api("/rest/v1/products",{method:"POST",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)})}
+    $("formCard").classList.add("hide");editing=null;
+    await loadProducts();msg("تم الحفظ ✓",true);
+  }catch(e){msg("مش قادر أحفظ: "+e.message,false)}
+  btn.disabled=false;btn.textContent="حفظ";
+};
+$("delProduct").onclick=async()=>{
+  if(!editing)return;
+  if(!confirm("متأكد إنك عايز تمسح «"+editing.name+"»؟ مفيش رجوع."))return;
+  try{
+    await api("/rest/v1/products?id=eq."+encodeURIComponent(editing.id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+    $("formCard").classList.add("hide");editing=null;await loadProducts();msg("الصنف اتمسح",true);
+  }catch(e){msg("مش قادر أمسح: "+e.message,false)}
+};
+
+/* ---------- settings ---------- */
+async function loadSettings(){
+  try{
+    const d=await api("/rest/v1/settings?select=*&id=eq.1");
+    SETTINGS=d[0]||null;
+    if(!SETTINGS)return;
+    renderPhones();renderDelivery();renderTg();
+  }catch(e){msg("مش قادر أجيب الإعدادات: "+e.message,false)}
+}
+function renderPhones(){
+  const box=$("phoneList");
+  const phones=(SETTINGS.phones||[]).slice();
+  box.innerHTML=phones.map((p,i)=>'<div class="ph"><input type="tel" inputmode="tel" value="'+esc(p)+'" data-ph="'+i+'"><button class="btn dg sm" type="button" data-rm="'+i+'">امسح</button></div>').join("")||'<p style="font-size:13px;color:#7d766a">مفيش أرقام.</p>';
+  box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{
+    const vals=readPhones();vals.splice(Number(b.dataset.rm),1);
+    SETTINGS.phones=vals;renderPhones();
+  });
+}
+function readPhones(){return Array.from(document.querySelectorAll("[data-ph]")).map(i=>i.value.trim()).filter(Boolean)}
+$("addPhone").onclick=()=>{
+  const vals=readPhones();vals.push("");
+  SETTINGS.phones=vals;renderPhones();
+  const inputs=document.querySelectorAll("[data-ph]");if(inputs.length)inputs[inputs.length-1].focus();
+};
+$("savePhones").onclick=async()=>{
+  const vals=readPhones();
+  if(!vals.length){msg("لازم رقم واحد على الأقل",false);return}
+  const bad=vals.find(v=>!/^[0-9+\s-]{8,16}$/.test(v));
+  if(bad){msg("الرقم «"+bad+"» مش شكله صح",false);return}
+  try{await api("/rest/v1/settings?id=eq.1",{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({phones:vals,updated_at:new Date().toISOString()})});
+    SETTINGS.phones=vals;msg("الأرقام اتحفظت ✓",true);renderPhones();
+  }catch(e){msg("مش قادر أحفظ: "+e.message,false)}
+};
+function renderDelivery(){
+  $("dNote").value=SETTINGS.delivery_note||"";
+  $("dAddr").value=SETTINGS.address||"";
+  $("dLat").value=SETTINGS.lat;
+  $("dLng").value=SETTINGS.lng;
+  const on=!!SETTINGS.delivery_open;
+  $("delivSw").classList.toggle("on",on);
+  $("delivL").textContent=on?"التوصيل مفتوح":"التوصيل مقفول";
+  $("delivSw").dataset.v=on?"1":"0";
+}
+$("delivSw").onclick=()=>{
+  const v=$("delivSw").dataset.v!=="1";
+  $("delivSw").dataset.v=v?"1":"0";
+  $("delivSw").classList.toggle("on",v);
+  $("delivL").textContent=v?"التوصيل مفتوح":"التوصيل مقفول";
+};
+$("useGeo").onclick=()=>{
+  if(!navigator.geolocation){$("geoMsg").textContent="المتصفح مش بيدعم تحديد الموقع";return}
+  $("geoMsg").textContent="بجيب موقعك...";
+  navigator.geolocation.getCurrentPosition(p=>{
+    $("dLat").value=p.coords.latitude.toFixed(6);
+    $("dLng").value=p.coords.longitude.toFixed(6);
+    $("geoMsg").textContent="تم ✓ (اضغط حفظ)";
+  },()=>{$("geoMsg").textContent="مش قادر أجيب موقعك — اكتب الإحداثيات يدوي"}, {enableHighAccuracy:true,timeout:12000});
+};
+$("saveDelivery").onclick=async()=>{
+  const body={delivery_open:$("delivSw").dataset.v==="1",delivery_note:$("dNote").value.trim(),
+    address:$("dAddr").value.trim(),lat:Number($("dLat").value)||0,lng:Number($("dLng").value)||0,updated_at:new Date().toISOString()};
+  try{await api("/rest/v1/settings?id=eq.1",{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)});
+    Object.assign(SETTINGS,body);msg("اتحفظ ✓",true);
+  }catch(e){msg("مش قادر أحفظ: "+e.message,false)}
+};
+function renderTg(){
+  $("tgToken").value=SETTINGS.telegram_token||"";
+  $("tgChat").value=SETTINGS.telegram_chat||"";
+}
+$("saveTg").onclick=async()=>{
+  const body={telegram_token:$("tgToken").value.trim(),telegram_chat:$("tgChat").value.trim(),updated_at:new Date().toISOString()};
+  try{await api("/rest/v1/settings?id=eq.1",{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)});
+    Object.assign(SETTINGS,body);msg("اتحفظ ✓",true);
+  }catch(e){msg("مش قادر أحفظ: "+e.message,false)}
+};
+$("testTg").onclick=async()=>{
+  const tok=$("tgToken").value.trim(),chat=$("tgChat").value.trim();
+  if(!tok||!chat){msg("اكتب التوكن ومعرّف الشات الأول",false);return}
+  $("testTg").disabled=true;$("testTg").textContent="بيبعت...";
+  try{
+    const r=await fetch("https://api.telegram.org/bot"+tok+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({chat_id:chat,text:"رسالة تجربة من موقع شوحها متطلبهاش ✓"})});
+    const d=await r.json().catch(()=>({}));
+    if(d.ok)msg("الرسالة وصلت تليجرام ✓",true);else msg("تليجرام رفض: "+(d.description||"تأكد من التوكن والشات"),false);
+  }catch(e){msg("مش قادر أوصل لتليجرام",false)}
+  $("testTg").disabled=false;$("testTg").textContent="ابعت رسالة تجربة";
+};
+
+/* ---------- password ---------- */
+$("savePw").onclick=async()=>{
+  const cur=$("pCur").value, n1=$("pNew").value, n2=$("pNew2").value;
+  if(!cur||!n1){msg("اكتب كلمة السر الحالية والجديدة",false);return}
+  if(n1.length<8){msg("كلمة السر الجديدة ٨ حروف على الأقل",false);return}
+  if(n1!==n2){msg("كلمة السر الجديدة مش متطابقة",false);return}
+  $("savePw").disabled=true;$("savePw").textContent="بيغير...";
+  try{
+    await changePassword(cur,n1);
+    $("pCur").value=$("pNew").value=$("pNew2").value="";
+    msg("كلمة السر اتغيرت ✓ سجّل دخول بكلمة السر الجديدة",true);
+    setTimeout(()=>{showLogin()},1200);
+  }catch(e){msg(e.message,false)}
+  $("savePw").disabled=false;$("savePw").textContent="تغيير كلمة السر";
+};

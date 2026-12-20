@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://vpafkqvtnjcnawfoervl.supabase.co; connect-src https://vpafkqvtnjcnawfoervl.supabase.co; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>الطلبات — شوحها متطلبهاش</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#1b1a20;--red:#b7202b;--red-d:#7d1219;--amber:#f4a623;--line:#e8dfd0;--mut:#7d766a;--ok:#1e8e5a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;background:#f6efe4;color:var(--ink);line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 60px}
+header{background:linear-gradient(160deg,#b7202b,#7d1219);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:17px;flex:1}
+header a,header button{color:#fff;background:#ffffff22;border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px;margin:10px 0;box-shadow:0 2px 10px #7d12190d}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.top b{font-size:15px}
+.chip{font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;background:#fdf0d6;color:#7a4a00}
+.chip.new{background:#ffe0e0;color:#a32020}
+.chip.done{background:#e8f7ee;color:#146c43}
+.when{font-size:12px;color:var(--mut);margin-inline-start:auto}
+.line{font-size:13.5px;margin:2px 0}
+.line b{color:var(--red-d)}
+.tot{font-weight:800;color:var(--red-d);margin-top:6px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts a,.acts button{flex:1;min-width:110px;text-align:center;text-decoration:none;border:0;border-radius:11px;padding:10px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.wa{background:#25d366;color:#053b1a}
+.tel{background:#f0e8db;color:#5b5548}
+.done{background:#e8f7ee;color:#146c43}
+.del{background:#fdecec;color:#c0392b}
+.empty{text-align:center;color:var(--mut);padding:50px 10px;font-size:15px}
+.hint{font-size:12px;color:var(--mut);text-align:center;margin:10px 0}
+.login{max-width:420px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.fld{margin:10px 0}
+.fld label{display:block;font-size:13px;font-weight:700;color:#5b5548;margin-bottom:5px}
+.fld input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:15px;font-family:inherit}
+.btn{width:100%;border:0;border-radius:12px;padding:12px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;background:var(--red);color:#fff}
+.msg{font-size:13px;font-weight:700;color:#c0392b;margin-top:8px}
+.hide{display:none!important}
+</style></head>
+<body>
+<header><h1>طلبات المحل</h1><a href="admin.html">الإدارة</a><a href="index.html">الموقع</a></header>
+<div class="wrap">
+  <div id="loginBox" class="login hide">
+    <h2 style="margin:0 0 8px;font-size:17px;color:#7d1219">دخول</h2>
+    <div class="fld"><label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="loginBtn" type="button">دخول</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+  <div id="app" class="hide">
+    <div class="hint" id="hint">بيتحدث لوحده كل ٣٠ ثانية</div>
+    <div id="list"></div>
+  </div>
+</div>
+<script src="auth.js?v=4"></script>
+<script src="orders.js?v=4"></script>
+</body></html>

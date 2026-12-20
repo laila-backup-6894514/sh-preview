@@ -424,25 +424,20 @@ async function sendOrder(){
   if(mode==="delivery"&&addr.length<5){toast("اكتب العنوان بالتفصيل");$("ca").focus();return}
   const rows=cartItems();
   if(!rows.length){toast("السلة فاضية");return}
-  const id=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)}));
-  const body={id:id,customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
-    items:rows.map(({it,q,lt})=>({id:it.id,name:it.name,qty:q,paw:isPaw(it),price:Math.round((lt/q)*100)/100,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(lt*100)/100})),
-    total:Math.round(cartTotal()*100)/100};
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{
-    const r=await fetch(SB+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=minimal"},H),body:JSON.stringify(body)});
-    if(!r.ok)throw new Error("http "+r.status);
+    const r=await fetch(SB+"/functions/v1/order",{method:"POST",
+      headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},
+      body:JSON.stringify({name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
+        items:rows.map(({it,q})=>({id:it.id,qty:q}))})});
+    let res=null;try{res=await r.json()}catch(e){}
+    if(!r.ok||!res||!res.id)throw new Error((res&&res.error)||"http "+r.status);
     cart.clear();cartPx.clear();saveCart();drawCartBar();
-    let orderNo=null;
-    try{
-      const nt=notifyTelegram(body);
-      const res=await Promise.race([nt,new Promise(r=>setTimeout(()=>r(null),3500))]);
-      if(res&&res.order_no)orderNo=res.order_no;
-    }catch(e){}
-    showSuccess(id,body,orderNo);
+    showSuccess(res.id,{customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
+      items:res.items||[],total:Number(res.total)||0},res.order_no);
   }catch(e){
     btn.disabled=false;btn.textContent="ابعت الطلب";
-    toast("مش قادر أبعت الطلب، جرّب تاني أو ابعت واتساب");
+    toast((e&&e.message&&e.message.length<80)?e.message:"مش قادر أبعت الطلب، جرّب تاني أو ابعت واتساب");
   }
 }
 

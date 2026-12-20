@@ -45,10 +45,10 @@ async function load(){
   try{
     const [s,p]=await Promise.all([
       fetch(SB+"/rest/v1/shop_public?select=*",{headers:H}),
-      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams&order=sort.asc,created_at.asc",{headers:H})
+      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc",{headers:H})
     ]);
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
-    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
+    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
     paintShop();buildTabs();draw();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';
@@ -130,7 +130,7 @@ function draw(){
     return '<article class="item" id="p-'+esc(it.id)+'" data-id="'+esc(it.id)+'">'+thumb(it)+
       '<div class="body"><h3>'+esc(it.name)+'<span class="chip '+esc(it.section)+'">'+esc(SECTIONS[it.section]||"")+'</span></h3>'+
       (it.note?'<div class="note">'+esc(it.note)+'</div>':'')+
-      '<div class="price"><b>'+f(it.price)+'</b><span class="cur">ج</span><span class="unit">'+(isKg(it)?'/ كجم':'/ قطعة')+'</span>'+
+      (isPaw(it)?'<div class="price"><b style="font-size:15px">السعر بعد الوزن</b></div>':'<div class="price"><b>'+f(it.price)+'</b><span class="cur">ج</span><span class="unit">'+(isKg(it)?'/ كجم':'/ قطعة')+'</span>')+
       (it.old_price>0?'<s>'+f(it.old_price)+' ج</s><span class="off">خصم '+f(off)+'٪</span>':'')+'</div>'+
       '<div class="acts"><button type="button" class="add" data-add="'+esc(it.id)+'">أضف للسلة</button>'+
       '<button type="button" class="sh" data-share="'+esc(it.id)+'" aria-label="شارك الصنف">'+WAICON+'<span>مشاركة</span></button></div></div></article>';
@@ -200,8 +200,9 @@ function lineTotal(it,q){
 }
 function unitPriceOf(it,id){return it.price}
 function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q,px:unitPriceOf(it,id),lt:lineTotal(it,q)})}return out}
-function cartTotal(){return cartItems().reduce((a,x)=>a+x.lt,0)}
+function cartTotal(){return cartItems().reduce((a,x)=>a+(isPaw(x.it)?0:x.lt),0)}
 function isKg(it){if(it&&it.unit)return it.unit==="kg";return /كيلو/.test((it&&it.name)||"")}
+function isPaw(it){return !!(it&&it.paw)}
 function gramsOf(q){return Math.round(q*1000)}
 function gramsLabel(q){const g=gramsOf(q);return g>=1000?f(g/1000)+" كجم":f(g)+" جم"}
 function cartCount(){return cartItems().reduce((a,x)=>a+(isKg(x.it)?1:x.q),0)}
@@ -288,10 +289,11 @@ function openPiece(id){
   const it=itemById(id);if(!it)return;
   const hasCarton=it.carton_qty>0&&it.carton_price>0;
   let h='<div><h4>'+esc(it.name)+'</h4>';
-  h+='<p class="pnote">'+money(it.price)+' للقطعة'+(hasCarton?' — كرتونة '+f(it.carton_qty)+' قطعة بـ'+money(it.carton_price)+' (القطعة جواها بـ'+money(Math.round((it.carton_price/it.carton_qty)*100)/100)+')':'')+'</p>';
+  const sub=(isPaw(it)?'السعر بيتحدد بعد ما نوزن — اكتب عدد القطع بس':(money(it.price)+' للقطعة'+(hasCarton?' — كرتونة '+f(it.carton_qty)+' قطعة بـ'+money(it.carton_price):'')));
+  h+='<p class="pnote">'+sub+'</p>';
   h+='<div class="fld"><label>اختار العدد</label><div class="wbtns" id="nSel"></div></div>';
   h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ١٥"></div>';
-  if(it.allow_amount!==false)h+='<div class="fld"><label for="pa">أو اشتري بمبلغ</label><input id="pa" type="number" inputmode="decimal" min="1" placeholder="مثال: ١٥٠"><small id="pahint" class="pnote"></small></div>';
+  if(it.allow_amount!==false&&!isPaw(it))h+='<div class="fld"><label for="pa">أو اشتري بمبلغ</label><input id="pa" type="number" inputmode="decimal" min="1" placeholder="مثال: ١٥٠"><small id="pahint" class="pnote"></small></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="pprice">'+money(0)+'</span></div><div id="pcount" class="pnote"></div></div>';
   h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -310,7 +312,7 @@ function openPiece(id){
   }
   const sync=()=>{
     const tot=lineTotal(it,n);
-    sheet.querySelector("#pprice").textContent=money(Math.round(tot*100)/100);
+    sheet.querySelector("#pprice").textContent=isPaw(it)?"بعد الوزن":money(Math.round(tot*100)/100);
     sheet.querySelector("#pcount").textContent=n?breakdown(n):"اختار العدد";
     const b=sheet.querySelector("#padd");b.disabled=n<=0;b.style.opacity=n>0?"":"0.5";
   };
@@ -355,7 +357,8 @@ function openCart(){
   let h='<div><h4>سلة الطلب</h4>';
   h+=rows.map(({it,q,lt})=>{
     let lbl, cnt;
-    if(isKg(it)){lbl=money(it.price)+' للكيلو × '+gramsLabel(q)+' = '+money(lt);cnt=gramsLabel(q);}
+    if(isPaw(it)){lbl=f(q)+' قطعة — السعر بعد الوزن';cnt=f(q)+' قطعة';}
+    else if(isKg(it)){lbl=money(it.price)+' للكيلو × '+gramsLabel(q)+' = '+money(lt);cnt=gramsLabel(q);}
     else if(it.carton_qty>0&&it.carton_price>0&&q>=it.carton_qty){
       const k=Math.floor(q/it.carton_qty),rem=q%it.carton_qty;
       lbl=(f(k)+' كرتونة'+(rem?' + '+f(rem)+' قطعة':'')+' = '+money(lt));cnt=f(q)+' قطعة';
@@ -364,8 +367,9 @@ function openCart(){
       '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+cnt+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
       '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>';
   }).join("");
-  const sheetTotal=rows.reduce((a,x)=>a+x.lt,0);
-  h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(sheetTotal)+'</span></div></div>';
+  const sheetTotal=rows.reduce((a,x)=>a+(isPaw(x.it)?0:x.lt),0);
+  const pawItems=rows.filter(x=>isPaw(x.it));
+  h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(sheetTotal)+(pawItems.length?' + سعر '+esc(pawItems.map(x=>x.it.name).join(' و '))+' بعد الوزن':'')+'</span></div></div>';
   h+='<p style="color:#7d766a;font-size:12.5px;margin:2px 0 0">التوصيل مش داخل في الحساب، بنكلمك نأكد السعر والميعاد.</p>';
   h+='<button type="button" class="btn pri" id="toCheckout">كمل الطلب</button><button type="button" class="btn gh" id="cartClose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -389,7 +393,8 @@ function openCheckout(){
   h+='<div class="fld" id="addrWrap"><label for="ca">العنوان بالتفصيل</label><textarea id="ca" placeholder="الشارع، علامة مميزة، رقم العمارة/البيت"></textarea></div>';
   h+='<div class="dnote'+(open?"":" closed")+'" id="dnote">'+(open?esc(SHOP.delivery_note||"التوصيل بيتم لما تتجمع الطلبات، وهنكلمك نأكد الميعاد والسعر."):"التوصيل مقفول دلوقتي. تقدر تستلم طلبك من المحل، أو كلمنا واتساب ونشوف.")+'</div>';
   h+='<div class="fld"><label for="cnote">ملاحظات (اختياري)</label><textarea id="cnote" placeholder="أي حاجة تحب تقولها لصاحب المحل"></textarea></div>';
-  h+='<div class="sum"><div class="tot"><span>إجمالي الطلب</span><span>'+money(cartTotal())+'</span></div></div>';
+  const paw2=cartItems().filter(x=>isPaw(x.it));
+  h+='<div class="sum"><div class="tot"><span>إجمالي الطلب</span><span>'+money(cartTotal())+(paw2.length?' + سعر '+esc(paw2.map(x=>x.it.name).join(' و '))+' بعد الوزن':'')+'</span></div></div>';
   h+='<button type="button" class="btn pri" id="sendOrder">ابعت الطلب</button><button type="button" class="btn gh" id="backCart">رجوع للسلة</button>';
   h+='<p style="color:#7d766a;font-size:12px;text-align:center;margin:10px 0 0">مفيش دفع أونلاين. بتدفع عند الاستلام.</p></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -421,7 +426,7 @@ async function sendOrder(){
   if(!rows.length){toast("السلة فاضية");return}
   const id=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)}));
   const body={id:id,customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
-    items:rows.map(({it,q,lt})=>({id:it.id,name:it.name,qty:q,price:Math.round((lt/q)*100)/100,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(lt*100)/100})),
+    items:rows.map(({it,q,lt})=>({id:it.id,name:it.name,qty:q,paw:isPaw(it),price:Math.round((lt/q)*100)/100,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(lt*100)/100})),
     total:Math.round(cartTotal()*100)/100};
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{

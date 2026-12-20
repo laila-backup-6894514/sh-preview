@@ -107,9 +107,11 @@ a{color:var(--red)}
             <div class="mode" id="unitBox">
               <button type="button" data-u="kg">بالكيلو / الجرام</button>
               <button type="button" data-u="piece">بالقطعة</button>
+              <button type="button" data-u="paw">السعر بعد الوزن</button>
             </div>
           </div>
           <div class="fld"><label for="fAllowAmt">يسمح بـ«اشتري بمبلغ»</label><select id="fAllowAmt"><option value="1">آه</option><option value="0">لأ</option></select><div class="hint">لو آه، العميل يقدر يكتب مبلغ والموقع يحسب الوزن من سعر الكيلو.</div></div>
+          <div class="fld" id="pawNote" style="display:none"><div class="hint" style="background:#fff6e5;border:1px solid #f0d9a8;border-radius:12px;padding:10px">العميل هيختار عدد القطع بس، والسعر بيتحدد بعد الوزن عند التجهيز. خانة السعر اختيارية (تقديري).</div></div>
           <div class="fld" id="fCartonQtyWrap"><label for="fCartonQty">عدد القطع في الكرتونة (اختياري)</label><input id="fCartonQty" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ١٢"><div class="hint">للأصناف اللي بتتباع بالقطعة بس.</div></div>
           <div class="fld" id="fCartonGramsWrap"><label for="fCartonGrams">وزن الكرتونة بالجرام (اختياري)</label><input id="fCartonGrams" type="number" inputmode="numeric" min="1" step="50" placeholder="مثال: ١٠٠٠"><div class="hint">للأصناف اللي بتتباع بالكيلو بس. مثال: ١٠٠٠ = كرتونة ١ كجم.</div></div>
           <div class="fld"><label for="fCartonPrice">سعر الكرتونة (اختياري)</label><input id="fCartonPrice" type="number" inputmode="decimal" min="0" step="0.25" placeholder="سيبها فاضية لو مفيش كرتونة"><div class="hint">لو كتبت العدد والسعر، النظام يحسب سعر القطعة لوحده (ولو سبت سعر القطعة فاضي).</div></div>
@@ -186,5 +188,5 @@ a{color:var(--red)}
 </div>
 <footer>شوحها متطلبهاش — صفحة الإدارة</footer>
 <script src="auth.js?v=4"></script>
-<script src="admin.js?v=6"></script>
+<script src="admin.js?v=7"></script>
 </body></html>

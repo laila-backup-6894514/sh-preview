@@ -73,14 +73,20 @@ function openForm(p){
   $("fSection").value=p?p.section:"frozen";
   $("fPrice").value=p?p.price:"";
   $("fOld").value=p&&p.old_price?p.old_price:"";
-  let unit=(p&&p.unit)||"kg";
+  let unit=(p&&p.price_after_weight)?"paw":((p&&p.unit)||"kg");
   if(!p){unit="kg";}
   $("unitBox").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.u===unit));
   $("unitBox").dataset.v=unit;
   $("fAllowAmt").value=(p&&p.allow_amount===false)?"0":"1";
   $("fCartonQty").value=p&&p.carton_qty?p.carton_qty:"";
   $("fCartonGrams").value=p&&p.carton_grams?p.carton_grams:"";
-  const syncCartonFields=()=>{const u=$("unitBox").dataset.v||"kg";$("fCartonQtyWrap").style.display=u==="kg"?"none":"";$("fCartonGramsWrap").style.display=u==="kg"?"":"none";};
+  const syncCartonFields=()=>{
+    const u=$("unitBox").dataset.v||"kg";
+    $("fCartonQtyWrap").style.display=(u==="piece")?"":"none";
+    $("fCartonGramsWrap").style.display=(u==="kg")?"":"none";
+    const pw=document.getElementById("pawNote"); if(pw)pw.style.display=(u==="paw")?"":"none";
+    const fPrice=document.getElementById("fPrice"); if(fPrice)fPrice.closest(".fld").style.opacity=(u==="paw")?"0.65":"";
+  };
   syncCartonFields();
   $("fCartonPrice").value=p&&p.carton_price?p.carton_price:"";
   const toLocal=v=>{if(!v)return "";const d=new Date(v);const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
@@ -137,7 +143,9 @@ $("saveProduct").onclick=async()=>{
   const note=$("fNote").value.trim(), sort=Number($("fSort").value)||0;
   if(name.length<2){msg("اكتب اسم الصنف",false);return}
   const toISO=v=>v?new Date(v).toISOString():null;
-  const unit=$("unitBox").dataset.v||"kg";
+  const mode=$("unitBox").dataset.v||"kg";
+  const unit=(mode==="paw")?"piece":mode;
+  const paw=(mode==="paw");
   const allowAmt=$("fAllowAmt").value==="1";
   const cQty=(unit==="kg")?0:(Number($("fCartonQty").value)||0);
   const cGrams=(unit==="kg")?(Number($("fCartonGrams").value)||0):0;
@@ -145,9 +153,9 @@ $("saveProduct").onclick=async()=>{
   let unitPrice=price;
   if(cQty>0&&cPrice>0&&!price){unitPrice=Math.round((cPrice/cQty)*100)/100;}
   if(cQty>0&&unitPrice>0&&!cPrice){cPrice=Math.round(unitPrice*cQty*100)/100;}
-  if(!(unitPrice>0)){msg("اكتب سعر الصنف، أو عدد القطع في الكرتونة وسعر الكرتونة",false);return}
+  if(!paw&&!(unitPrice>0)){msg("اكتب سعر الصنف، أو عدد القطع في الكرتونة وسعر الكرتونة",false);return}
   if(old&&!(old>unitPrice)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
-  const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_grams:cGrams||null,carton_price:cPrice||null,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
+  const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_grams:cGrams||null,carton_price:cPrice||null,price_after_weight:paw,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
   const btn=$("saveProduct");btn.disabled=true;btn.textContent="بيحفظ...";
   try{
     if(editing){await api("/rest/v1/products?id=eq."+encodeURIComponent(editing.id),{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)})}
@@ -279,5 +287,5 @@ document.addEventListener("click",e=>{
   box.dataset.v=b.dataset.u;
   box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   const qw=document.getElementById("fCartonQtyWrap"),gw=document.getElementById("fCartonGramsWrap");
-  if(qw&&gw){const isKg=b.dataset.u==="kg";qw.style.display=isKg?"none":"";gw.style.display=isKg?"":"none";}
+  if(qw&&gw){const u=b.dataset.u;qw.style.display=(u==="piece")?"":"none";gw.style.display=(u==="kg")?"":"none";const pw=document.getElementById("pawNote");if(pw)pw.style.display=(u==="paw")?"":"none";const fp=document.getElementById("fPrice");if(fp)fp.closest(".fld").style.opacity=(u==="paw")?"0.65":"";}
 });

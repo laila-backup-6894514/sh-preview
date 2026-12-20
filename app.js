@@ -41,7 +41,7 @@ async function load(){
       fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end&order=sort.asc,created_at.asc",{headers:H})
     ]);
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
-    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
+    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
     paintShop();buildTabs();draw();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';
@@ -180,7 +180,7 @@ function shareItem(it){
 function itemById(id){return ITEMS.find(i=>i.id===String(id))}
 function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q})}return out}
 function cartTotal(){return cartItems().reduce((a,x)=>a+x.it.price*x.q,0)}
-function isKg(it){return /كيلو/.test(it.name||"")}
+function isKg(it){if(it&&it.unit)return it.unit==="kg";return /كيلو/.test((it&&it.name)||"")}
 function gramsOf(q){return Math.round(q*1000)}
 function gramsLabel(q){const g=gramsOf(q);return g>=1000?f(g/1000)+" كجم":f(g)+" جم"}
 function cartCount(){return cartItems().reduce((a,x)=>a+(isKg(x.it)?1:x.q),0)}
@@ -205,7 +205,7 @@ function openWeight(id){
   h+='<p class="pnote">'+money(it.price)+' للكيلو</p>';
   h+='<div class="wbtns">'+[[250,"٢٥٠ جم"],[500,"٥٠٠ جم"],[1000,"١ كجم"],[2000,"٢ كجم"]].map(x=>'<button type="button" data-g="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';
   h+='<div class="fld"><label for="wg">أو اكتب الوزن بالجرام</label><input id="wg" type="number" inputmode="numeric" min="50" step="50" placeholder="٧٥٠"></div>';
-  h+='<div class="fld"><label for="wa">أو اشتري بمبلغ</label><input id="wa" type="number" inputmode="decimal" min="1" placeholder="٥٠"><small id="whint" class="pnote"></small></div>';
+  if(it.allow_amount!==false)h+='<div class="fld"><label for="wa">أو اشتري بمبلغ</label><input id="wa" type="number" inputmode="decimal" min="1" placeholder="٥٠"><small id="whint" class="pnote"></small></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="wprice">'+money(0)+'</span></div><div id="wweight" class="pnote"></div></div>';
   h+='<button type="button" class="btn pri" id="wadd">أضف للسلة</button><button type="button" class="btn gh" id="wclose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -221,7 +221,7 @@ function openWeight(id){
   sheet.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{
     grams=Number(b.dataset.g);
     sheet.querySelector("#wg").value="";
-    sheet.querySelector("#wa").value="";
+    {const _wa=sheet.querySelector("#wa"); if(_wa)_wa.value="";}
     sheet.querySelector("#whint").textContent="";
     sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.toggle("on",x===b));
     sync();
@@ -229,12 +229,12 @@ function openWeight(id){
   sheet.querySelector("#wg").oninput=e=>{
     const g=Number(e.target.value)||0;
     grams=g>0?g:0;
-    sheet.querySelector("#wa").value="";
+    {const _wa=sheet.querySelector("#wa"); if(_wa)_wa.value="";}
     sheet.querySelector("#whint").textContent="";
     sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.remove("on"));
     sync();
   };
-  sheet.querySelector("#wa").oninput=e=>{
+  const waEl=sheet.querySelector("#wa"); if(waEl)waEl.oninput=e=>{
     const amt=Number(e.target.value)||0;
     if(amt>0&&price>0){
       grams=Math.max(50,Math.round((amt/price*1000)/50)*50);

@@ -133,8 +133,6 @@ $("saveProduct").onclick=async()=>{
   const price=Number($("fPrice").value), old=Number($("fOld").value);
   const note=$("fNote").value.trim(), sort=Number($("fSort").value)||0;
   if(name.length<2){msg("اكتب اسم الصنف",false);return}
-  if(!(price>0)){msg("اكتب سعر أكبر من صفر",false);return}
-  if(old&&!(old>price)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
   const toISO=v=>v?new Date(v).toISOString():null;
   const unit=$("unitBox").dataset.v||"kg";
   const allowAmt=$("fAllowAmt").value==="1";
@@ -143,6 +141,8 @@ $("saveProduct").onclick=async()=>{
   let unitPrice=price;
   if(cQty>0&&cPrice>0&&!price){unitPrice=Math.round((cPrice/cQty)*100)/100;}
   if(cQty>0&&unitPrice>0&&!cPrice){cPrice=Math.round(unitPrice*cQty*100)/100;}
+  if(!(unitPrice>0)){msg("اكتب سعر الصنف، أو عدد القطع في الكرتونة وسعر الكرتونة",false);return}
+  if(old&&!(old>unitPrice)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
   const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_price:cPrice||null,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
   const btn=$("saveProduct");btn.disabled=true;btn.textContent="بيحفظ...";
   try{

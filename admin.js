@@ -155,6 +155,7 @@ $("saveProduct").onclick=async()=>{
   if(cQty>0&&unitPrice>0&&!cPrice){cPrice=Math.round(unitPrice*cQty*100)/100;}
   if(!paw&&!(unitPrice>0)){msg("اكتب سعر الصنف، أو عدد القطع في الكرتونة وسعر الكرتونة",false);return}
   if(old&&!(old>unitPrice)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
+  if(paw&&!(unitPrice>0))unitPrice=0;
   const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_grams:cGrams||null,carton_price:cPrice||null,price_after_weight:paw,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
   const btn=$("saveProduct");btn.disabled=true;btn.textContent="بيحفظ...";
   try{

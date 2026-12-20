@@ -180,9 +180,13 @@ function shareItem(it){
 function itemById(id){return ITEMS.find(i=>i.id===String(id))}
 function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q})}return out}
 function cartTotal(){return cartItems().reduce((a,x)=>a+x.it.price*x.q,0)}
-function cartCount(){return cartItems().reduce((a,x)=>a+x.q,0)}
+function isKg(it){return /كيلو/.test(it.name||"")}
+function gramsOf(q){return Math.round(q*1000)}
+function gramsLabel(q){const g=gramsOf(q);return g>=1000?f(g/1000)+" كجم":f(g)+" جم"}
+function cartCount(){return cartItems().reduce((a,x)=>a+(isKg(x.it)?1:x.q),0)}
 function addToCart(id){
   const it=itemById(id);if(!it)return;
+  if(isKg(it)){openWeight(id);return}
   cart.set(id,(cart.get(id)||0)+1);saveCart();drawCartBar();toast("اتضاف للسلة: "+it.name);
   const b=document.querySelector('[data-add="'+id+'"]');if(b){b.classList.add("on");setTimeout(()=>b.classList.remove("on"),600)}
 }
@@ -193,6 +197,64 @@ function drawCartBar(){
 }
 $("cartbar").onclick=()=>openCart();
 
+/* ---------- weight sheet ---------- */
+function openWeight(id){
+  const it=itemById(id);if(!it)return;
+  let h='<div><h4>'+esc(it.name)+'</h4>';
+  h+='<p class="pnote">'+money(it.price)+' للكيلو</p>';
+  h+='<div class="wbtns">'+[[250,"٢٥٠ جم"],[500,"٥٠٠ جم"],[1000,"١ كجم"],[2000,"٢ كجم"]].map(x=>'<button type="button" data-g="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';
+  h+='<div class="fld"><label for="wg">أو اكتب الوزن بالجرام</label><input id="wg" type="number" inputmode="numeric" min="50" step="50" placeholder="٧٥٠"></div>';
+  h+='<div class="fld"><label for="wa">أو اشتري بمبلغ</label><input id="wa" type="number" inputmode="decimal" min="1" placeholder="٥٠"><small id="whint" class="pnote"></small></div>';
+  h+='<div class="sum"><div class="tot"><span>السعر</span><span id="wprice">'+money(0)+'</span></div><div id="wweight" class="pnote"></div></div>';
+  h+='<button type="button" class="btn pri" id="wadd">أضف للسلة</button><button type="button" class="btn gh" id="wclose">رجوع للأصناف</button></div>';
+  sheet.innerHTML=h;sheet.classList.add("on");
+  let grams=0;
+  const price=it.price;
+  const sync=()=>{
+    const pr=price*grams/1000;
+    sheet.querySelector("#wprice").textContent=money(Math.round(pr*100)/100);
+    sheet.querySelector("#wweight").textContent=grams?(gramsLabel(grams/1000)+" × "+money(price)+" للكيلو"):"اختار الوزن أو المبلغ";
+    sheet.querySelector("#wadd").disabled=grams<=0;
+    sheet.querySelector("#wadd").style.opacity=grams>0?"":"0.5";
+  };
+  sheet.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{
+    grams=Number(b.dataset.g);
+    sheet.querySelector("#wg").value="";
+    sheet.querySelector("#wa").value="";
+    sheet.querySelector("#whint").textContent="";
+    sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.toggle("on",x===b));
+    sync();
+  });
+  sheet.querySelector("#wg").oninput=e=>{
+    const g=Number(e.target.value)||0;
+    grams=g>0?g:0;
+    sheet.querySelector("#wa").value="";
+    sheet.querySelector("#whint").textContent="";
+    sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.remove("on"));
+    sync();
+  };
+  sheet.querySelector("#wa").oninput=e=>{
+    const amt=Number(e.target.value)||0;
+    if(amt>0&&price>0){
+      grams=Math.max(50,Math.round((amt/price*1000)/50)*50);
+      sheet.querySelector("#whint").textContent="= "+gramsLabel(grams/1000);
+    }else{grams=0;sheet.querySelector("#whint").textContent=""}
+    sheet.querySelector("#wg").value="";
+    sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.remove("on"));
+    sync();
+  };
+  sheet.querySelector("#wclose").onclick=closeSheet;
+  sheet.querySelector("#wadd").onclick=()=>{
+    if(grams<=0)return;
+    const prev=cart.get(id)||0;
+    cart.set(id,prev+grams/1000);
+    saveCart();drawCartBar();
+    toast("اتضاف للسلة: "+it.name+" — "+gramsLabel(grams/1000));
+    closeSheet();
+  };
+  sync();
+}
+
 /* ---------- cart sheet ---------- */
 const sheet=$("sheet");
 sheet.addEventListener("click",e=>{if(e.target===sheet)closeSheet()});
@@ -201,8 +263,8 @@ function openCart(){
   const rows=cartItems();
   if(!rows.length){closeSheet();return}
   let h='<div><h4>سلة الطلب</h4>';
-  h+=rows.map(({it,q})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(it.price)+' × '+f(q)+' = '+money(it.price*q)+'</small></div>'+
-    '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+f(q)+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
+  h+=rows.map(({it,q})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(it.price)+(isKg(it)?' للكيلو':'')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(it.price*q)+'</small></div>'+
+    '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+(isKg(it)?gramsLabel(q):f(q))+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
     '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>').join("");
   h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(cartTotal())+'</span></div></div>';
   h+='<p style="color:#7d766a;font-size:12.5px;margin:2px 0 0">التوصيل مش داخل في الحساب، بنكلمك نأكد السعر والميعاد.</p>';
@@ -210,8 +272,8 @@ function openCart(){
   sheet.innerHTML=h;sheet.classList.add("on");
   sheet.querySelector("#cartClose").onclick=closeSheet;
   sheet.querySelector("#toCheckout").onclick=openCheckout;
-  sheet.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{const id=b.dataset.inc;cart.set(id,(cart.get(id)||0)+1);saveCart();drawCartBar();openCart()});
-  sheet.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const id=b.dataset.dec;const q=(cart.get(id)||0)-1;if(q<=0)cart.delete(id);else cart.set(id,q);saveCart();drawCartBar();cart.size?openCart():closeSheet()});
+  sheet.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{const id=b.dataset.inc;const it=itemById(id);const step=it&&isKg(it)?0.25:1;cart.set(id,Math.round(((cart.get(id)||0)+step)*1000)/1000);saveCart();drawCartBar();openCart()});
+  sheet.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const id=b.dataset.dec;const it=itemById(id);const step=it&&isKg(it)?0.25:1;const q=Math.round(((cart.get(id)||0)-step)*1000)/1000;if(q<=0)cart.delete(id);else cart.set(id,q);saveCart();drawCartBar();cart.size?openCart():closeSheet()});
   sheet.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cart.delete(b.dataset.del);saveCart();drawCartBar();cart.size?openCart():closeSheet()});
 }
 
@@ -242,6 +304,13 @@ function openCheckout(){
   sheet.querySelector("#sendOrder").onclick=sendOrder;
 }
 
+function notifyTelegram(order){
+  try{
+    fetch(SB+"/functions/v1/tg",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},
+      body:JSON.stringify({action:"notify",order:order})}).catch(()=>{});
+  }catch(e){}
+}
+
 async function sendOrder(){
   const btn=sheet.querySelector("#sendOrder");
   const name=($("cn").value||"").trim(), phone=($("cp").value||"").trim();
@@ -253,13 +322,14 @@ async function sendOrder(){
   if(!rows.length){toast("السلة فاضية");return}
   const id=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)}));
   const body={id:id,customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
-    items:rows.map(({it,q})=>({id:it.id,name:it.name,qty:q,price:it.price,line:Math.round(it.price*q*100)/100})),
+    items:rows.map(({it,q})=>({id:it.id,name:it.name,qty:q,price:it.price,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(it.price*q*100)/100})),
     total:Math.round(cartTotal()*100)/100};
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{
     const r=await fetch(SB+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=minimal"},H),body:JSON.stringify(body)});
     if(!r.ok)throw new Error("http "+r.status);
     cart.clear();saveCart();drawCartBar();
+    notifyTelegram(body);
     showSuccess(id,body);
   }catch(e){
     btn.disabled=false;btn.textContent="ابعت الطلب";

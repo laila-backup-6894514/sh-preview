@@ -45,10 +45,10 @@ async function load(){
   try{
     const [s,p]=await Promise.all([
       fetch(SB+"/rest/v1/shop_public?select=*",{headers:H}),
-      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price&order=sort.asc,created_at.asc",{headers:H})
+      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams&order=sort.asc,created_at.asc",{headers:H})
     ]);
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
-    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
+    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
     paintShop();buildTabs();draw();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';
@@ -191,7 +191,7 @@ function loadCartPx(){}
 function saveCartPx(){}
 loadCartPx();
 function lineTotal(it,q){
-  if(isKg(it))return it.price*q;
+  if(isKg(it)){const o=cartPx.get(String(it.id));return (o>0?o:it.price)*q;}
   if(it.carton_qty>0&&it.carton_price>0&&q>=it.carton_qty){
     const k=Math.floor(q/it.carton_qty),rem=q%it.carton_qty;
     return k*it.carton_price+rem*(it.carton_price/it.carton_qty);
@@ -225,6 +225,7 @@ function openWeight(id){
   let h='<div><h4>'+esc(it.name)+'</h4>';
   h+='<p class="pnote">'+money(it.price)+' للكيلو</p>';
   h+='<div class="wbtns">'+[[250,"٢٥٠ جم"],[500,"٥٠٠ جم"],[1000,"١ كجم"],[2000,"٢ كجم"]].map(x=>'<button type="button" data-g="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';
+  if(it.carton_grams>0&&it.carton_price>0)h+='<div class="fld"><label>أو كرتونة كاملة</label><div class="wbtns"><button type="button" id="kgcarton">كرتونة '+(it.carton_grams>=1000?f(it.carton_grams/1000)+" كجم":f(it.carton_grams)+" جم")+' = '+money(it.carton_price)+'</button></div></div>';
   h+='<div class="fld"><label for="wg">أو اكتب الوزن بالجرام</label><input id="wg" type="number" inputmode="numeric" min="50" step="50" placeholder="٧٥٠"></div>';
   if(it.allow_amount!==false)h+='<div class="fld"><label for="wa">أو اشتري بمبلغ</label><input id="wa" type="number" inputmode="decimal" min="1" placeholder="٥٠"><small id="whint" class="pnote"></small></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="wprice">'+money(0)+'</span></div><div id="wweight" class="pnote"></div></div>';
@@ -265,9 +266,14 @@ function openWeight(id){
     sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.remove("on"));
     sync();
   };
+  let kgCarton=false;
+  const kgc=sheet.querySelector("#kgcarton");
+  if(kgc)kgc.onclick=()=>{kgCarton=true;grams=it.carton_grams;sheet.querySelector("#wg").value="";const _wa=sheet.querySelector("#wa");if(_wa)_wa.value="";sheet.querySelectorAll("[data-g]").forEach(x=>x.classList.remove("on"));kgc.classList.add("on");sheet.querySelector("#wprice").textContent=money(it.carton_price);sheet.querySelector("#wweight").textContent="كرتونة "+(it.carton_grams>=1000?f(it.carton_grams/1000)+" كجم":f(it.carton_grams)+" جم")+" × "+money(it.carton_price);sheet.querySelector("#wadd").disabled=false;sheet.querySelector("#wadd").style.opacity="";};
   sheet.querySelector("#wclose").onclick=closeSheet;
   sheet.querySelector("#wadd").onclick=()=>{
     if(grams<=0)return;
+    if(kgCarton&&it.carton_grams>0&&it.carton_price>0){cartPx.set(String(id),it.carton_price/(it.carton_grams/1000));}
+    else{cartPx.delete(String(id));}
     const prev=cart.get(id)||0;
     cart.set(id,prev+grams/1000);
     saveCart();drawCartBar();

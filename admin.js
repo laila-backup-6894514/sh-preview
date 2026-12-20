@@ -79,6 +79,9 @@ function openForm(p){
   $("unitBox").dataset.v=unit;
   $("fAllowAmt").value=(p&&p.allow_amount===false)?"0":"1";
   $("fCartonQty").value=p&&p.carton_qty?p.carton_qty:"";
+  $("fCartonGrams").value=p&&p.carton_grams?p.carton_grams:"";
+  const syncCartonFields=()=>{const u=$("unitBox").dataset.v||"kg";$("fCartonQtyWrap").style.display=u==="kg"?"none":"";$("fCartonGramsWrap").style.display=u==="kg"?"":"none";};
+  syncCartonFields();
   $("fCartonPrice").value=p&&p.carton_price?p.carton_price:"";
   const toLocal=v=>{if(!v)return "";const d=new Date(v);const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
   $("fStart").value=p?toLocal(p.offer_start):"";
@@ -136,14 +139,15 @@ $("saveProduct").onclick=async()=>{
   const toISO=v=>v?new Date(v).toISOString():null;
   const unit=$("unitBox").dataset.v||"kg";
   const allowAmt=$("fAllowAmt").value==="1";
-  const cQty=Number($("fCartonQty").value)||0;
+  const cQty=(unit==="kg")?0:(Number($("fCartonQty").value)||0);
+  const cGrams=(unit==="kg")?(Number($("fCartonGrams").value)||0):0;
   let cPrice=Number($("fCartonPrice").value)||0;
   let unitPrice=price;
   if(cQty>0&&cPrice>0&&!price){unitPrice=Math.round((cPrice/cQty)*100)/100;}
   if(cQty>0&&unitPrice>0&&!cPrice){cPrice=Math.round(unitPrice*cQty*100)/100;}
   if(!(unitPrice>0)){msg("اكتب سعر الصنف، أو عدد القطع في الكرتونة وسعر الكرتونة",false);return}
   if(old&&!(old>unitPrice)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
-  const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_price:cPrice||null,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
+  const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_grams:cGrams||null,carton_price:cPrice||null,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
   const btn=$("saveProduct");btn.disabled=true;btn.textContent="بيحفظ...";
   try{
     if(editing){await api("/rest/v1/products?id=eq."+encodeURIComponent(editing.id),{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)})}
@@ -274,4 +278,6 @@ document.addEventListener("click",e=>{
   const box=document.getElementById("unitBox");
   box.dataset.v=b.dataset.u;
   box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  const qw=document.getElementById("fCartonQtyWrap"),gw=document.getElementById("fCartonGramsWrap");
+  if(qw&&gw){const isKg=b.dataset.u==="kg";qw.style.display=isKg?"none":"";gw.style.display=isKg?"":"none";}
 });

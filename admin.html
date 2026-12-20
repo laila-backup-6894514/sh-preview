@@ -110,7 +110,8 @@ a{color:var(--red)}
             </div>
           </div>
           <div class="fld"><label for="fAllowAmt">يسمح بـ«اشتري بمبلغ»</label><select id="fAllowAmt"><option value="1">آه</option><option value="0">لأ</option></select><div class="hint">لو آه، العميل يقدر يكتب مبلغ والموقع يحسب الوزن من سعر الكيلو.</div></div>
-          <div class="fld"><label for="fCartonQty">عدد القطع في الكرتونة (اختياري)</label><input id="fCartonQty" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ١٢"></div>
+          <div class="fld" id="fCartonQtyWrap"><label for="fCartonQty">عدد القطع في الكرتونة (اختياري)</label><input id="fCartonQty" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ١٢"><div class="hint">للأصناف اللي بتتباع بالقطعة بس.</div></div>
+          <div class="fld" id="fCartonGramsWrap"><label for="fCartonGrams">وزن الكرتونة بالجرام (اختياري)</label><input id="fCartonGrams" type="number" inputmode="numeric" min="1" step="50" placeholder="مثال: ١٠٠٠"><div class="hint">للأصناف اللي بتتباع بالكيلو بس. مثال: ١٠٠٠ = كرتونة ١ كجم.</div></div>
           <div class="fld"><label for="fCartonPrice">سعر الكرتونة (اختياري)</label><input id="fCartonPrice" type="number" inputmode="decimal" min="0" step="0.25" placeholder="سيبها فاضية لو مفيش كرتونة"><div class="hint">لو كتبت العدد والسعر، النظام يحسب سعر القطعة لوحده (ولو سبت سعر القطعة فاضي).</div></div>
         </div>
         <div class="fld"><label for="fOld">السعر قبل الخصم (اختياري)</label><input id="fOld" type="number" inputmode="decimal" min="0" step="0.25" placeholder="سيبها فاضية لو مفيش خصم"><div class="hint">لو كتبت رقم أكبر من السعر، الصنف هيظهر أوتوماتيك في قسم «عروض» بشارة خصم.</div></div>
@@ -185,5 +186,5 @@ a{color:var(--red)}
 </div>
 <footer>شوحها متطلبهاش — صفحة الإدارة</footer>
 <script src="auth.js?v=4"></script>
-<script src="admin.js?v=5"></script>
+<script src="admin.js?v=6"></script>
 </body></html>

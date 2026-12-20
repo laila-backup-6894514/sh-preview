@@ -111,7 +111,7 @@ function filtered(){
 }
 const BOXICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8.5v7a2 2 0 0 1-1 1.7l-7 4a2 2 0 0 1-2 0l-7-4a2 2 0 0 1-1-1.7v-7a2 2 0 0 1 1-1.7l7-4a2 2 0 0 1 2 0l7 4a2 2 0 0 1 1 1.7z"/><path d="M3.3 7.3 12 12l8.7-4.7"/><path d="M12 12v9"/></svg>';
 function thumb(it){
-  if(it.photo&&/^https:\/\/vpafkqvtnjcnawfoervl\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(it.photo))
+  if(it.photo&&(/^https:\/\/vpafkqvtnjcnawfoervl\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(it.photo)||/^(img\/)?[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(it.photo)))
     return '<div class="media"><img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async"></div>';
   return '<div class="media"><div class="ph">'+BOXICON+'<span>'+esc((it.name||"").trim().slice(0,14))+'</span></div></div>';
 }

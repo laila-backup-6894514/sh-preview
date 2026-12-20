@@ -274,8 +274,9 @@ function openPiece(id){
   h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
   let n=0;
+  let cartonMode=false;
   const sync=()=>{
-    sheet.querySelector("#pprice").textContent=money(Math.round(it.price*n*100)/100);
+    sheet.querySelector("#pprice").textContent=money(cartonMode?it.carton_price:Math.round(it.price*n*100)/100);
     sheet.querySelector("#pcount").textContent=n?(f(n)+" قطعة × "+money(it.price)):"اختار العدد";
     const b=sheet.querySelector("#padd");b.disabled=n<=0;b.style.opacity=n>0?"":"0.5";
   };
@@ -291,7 +292,7 @@ function openPiece(id){
     sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
     sync();
   };
-  const cbtn=sheet.querySelector("#pcarton"); let cartonMode=false; if(cbtn)cbtn.onclick=()=>{n=it.carton_qty;cartonMode=true;sheet.querySelector("#pn").value="";sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));cbtn.classList.add("on");sheet.querySelector("#pcount").textContent=f(it.carton_qty)+" قطعة في الكرتونة = "+money(it.carton_price);sync();};
+  const cbtn=sheet.querySelector("#pcarton"); if(cbtn)cbtn.onclick=()=>{n=it.carton_qty;cartonMode=true;sheet.querySelector("#pn").value="";sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));cbtn.classList.add("on");sheet.querySelector("#pcount").textContent=f(it.carton_qty)+" قطعة في الكرتونة = "+money(it.carton_price);sync();};
   sheet.querySelector("#pclose").onclick=closeSheet;
   sheet.querySelector("#padd").onclick=()=>{
     if(n<=0)return;

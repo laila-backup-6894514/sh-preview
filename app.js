@@ -190,9 +190,17 @@ const PX_KEY="shawha_cart_px_v1";
 function loadCartPx(){}
 function saveCartPx(){}
 loadCartPx();
-function unitPriceOf(it,id){const o=cartPx.get(String(id));return o>0?o:it.price}
-function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q,px:unitPriceOf(it,id)})}return out}
-function cartTotal(){return cartItems().reduce((a,x)=>a+x.px*x.q,0)}
+function lineTotal(it,q){
+  if(isKg(it))return it.price*q;
+  if(it.carton_qty>0&&it.carton_price>0&&q>=it.carton_qty){
+    const k=Math.floor(q/it.carton_qty),rem=q%it.carton_qty;
+    return k*it.carton_price+rem*(it.carton_price/it.carton_qty);
+  }
+  return it.price*q;
+}
+function unitPriceOf(it,id){return it.price}
+function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q,px:unitPriceOf(it,id),lt:lineTotal(it,q)})}return out}
+function cartTotal(){return cartItems().reduce((a,x)=>a+x.lt,0)}
 function isKg(it){if(it&&it.unit)return it.unit==="kg";return /كيلو/.test((it&&it.name)||"")}
 function gramsOf(q){return Math.round(q*1000)}
 function gramsLabel(q){const g=gramsOf(q);return g>=1000?f(g/1000)+" كجم":f(g)+" جم"}
@@ -274,81 +282,46 @@ function openPiece(id){
   const it=itemById(id);if(!it)return;
   const hasCarton=it.carton_qty>0&&it.carton_price>0;
   let h='<div><h4>'+esc(it.name)+'</h4>';
-  h+='<p class="pnote">'+money(it.price)+' للقطعة'+(hasCarton?' — كرتونة '+f(it.carton_qty)+' قطعة بـ'+money(it.carton_price):'')+'</p>';
-  if(hasCarton){
-    h+='<div class="fld"><label>الوحدة</label><div class="wbtns" id="unitSel">'+
-       '<button type="button" data-u="pc" class="on">قطعة</button>'+
-       '<button type="button" data-u="carton">كرتونة ('+f(it.carton_qty)+' قطع)</button></div></div>';
-  }
+  h+='<p class="pnote">'+money(it.price)+' للقطعة'+(hasCarton?' — كرتونة '+f(it.carton_qty)+' قطعة بـ'+money(it.carton_price)+' (القطعة جواها بـ'+money(Math.round((it.carton_price/it.carton_qty)*100)/100)+')':'')+'</p>';
   h+='<div class="fld"><label>اختار العدد</label><div class="wbtns" id="nSel"></div></div>';
-  h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ٥"></div>';
-  h+='<div id="psug" class="pnote" style="display:none;background:#fff6e5;border:1px solid #f0d9a8;border-radius:12px;padding:10px;margin:8px 0"></div>';
+  h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ١٥"></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="pprice">'+money(0)+'</span></div><div id="pcount" class="pnote"></div></div>';
   h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
-  let n=0, unit=hasCarton?"carton":"pc";
-  const unitPrice=()=>unit==="carton"?it.carton_price:it.price;
-  const drawNums=()=>{
-    const max=unit==="carton"?3:4;
-    const box=sheet.querySelector("#nSel");
-    box.innerHTML=Array.from({length:max},(_,i)=>'<button type="button" data-n="'+(i+1)+'">'+f(i+1)+'</button>').join("");
-    box.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
-      n=Number(b.dataset.n);
-      sheet.querySelector("#pn").value="";
-      box.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",x===b));
-      sync();
-    });
-  };
+  let n=0;
+  const box=sheet.querySelector("#nSel");
+  box.innerHTML=[1,2,3,4].map(v=>'<button type="button" data-n="'+v+'">'+f(v)+'</button>').join("");
+  box.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
+    n=Number(b.dataset.n);sheet.querySelector("#pn").value="";
+    box.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",x===b));
+    sync();
+  });
+  function breakdown(k){
+    if(!hasCarton||k<it.carton_qty)return f(k)+" قطعة × "+money(it.price);
+    const c=Math.floor(k/it.carton_qty),rem=k%it.carton_qty;
+    return f(c)+" كرتونة"+(rem?" + "+f(rem)+" قطعة":"")+(rem?" (القطعة جوه الكرتونة بـ"+money(Math.round((it.carton_price/it.carton_qty)*100)/100)+")":"");
+  }
   const sync=()=>{
-    const sug=sheet.querySelector("#psug");
-    if(sug){
-      if(hasCarton&&unit==="pc"&&n>=it.carton_qty){
-        const k=Math.floor(n/it.carton_qty);
-        sug.style.display="";
-        sug.innerHTML="الكرتونة أوفر: "+f(k)+" كرتونة ("+f(k*it.carton_qty)+" قطعة) بـ"+money(k*it.carton_price)+" بدل "+money(n*it.price)+' <button type="button" id="psugGo" style="border:0;background:var(--red);color:#fff;border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:700;cursor:pointer;margin-inline-start:6px">حوّلها</button>';
-        sug.querySelector("#psugGo").onclick=()=>{
-          unit="carton";n=k;
-          sheet.querySelectorAll("#unitSel [data-u]").forEach(x=>x.classList.toggle("on",x.dataset.u==="carton"));
-          sheet.querySelector("#pn").value="";
-          drawNums();sync();
-        };
-      }else{sug.style.display="none";sug.innerHTML="";}
-    }
-    const tot=unitPrice()*n;
+    const tot=lineTotal(it,n);
     sheet.querySelector("#pprice").textContent=money(Math.round(tot*100)/100);
-    if(!n){sheet.querySelector("#pcount").textContent="اختار العدد";}
-    else if(unit==="carton"){sheet.querySelector("#pcount").textContent=f(n)+" كرتونة × "+money(it.carton_price)+" ("+f(n*it.carton_qty)+" قطعة)";}
-    else {sheet.querySelector("#pcount").textContent=f(n)+" قطعة × "+money(it.price);}
+    sheet.querySelector("#pcount").textContent=n?breakdown(n):"اختار العدد";
     const b=sheet.querySelector("#padd");b.disabled=n<=0;b.style.opacity=n>0?"":"0.5";
   };
-  if(hasCarton){
-    sheet.querySelectorAll("#unitSel [data-u]").forEach(b=>b.onclick=()=>{
-      unit=b.dataset.u;n=0;sheet.querySelector("#pn").value="";
-      sheet.querySelectorAll("#unitSel [data-u]").forEach(x=>x.classList.toggle("on",x===b));
-      drawNums();sync();
-    });
-  }
   sheet.querySelector("#pn").oninput=e=>{
     const v=Number(e.target.value)||0;
     n=v>0?Math.floor(v):0;
-    sheet.querySelectorAll("#nSel [data-n]").forEach(x=>x.classList.remove("on"));
+    box.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
     sync();
   };
   sheet.querySelector("#pclose").onclick=closeSheet;
   sheet.querySelector("#padd").onclick=()=>{
     if(n<=0)return;
-    if(unit==="carton"&&hasCarton){
-      cartPx.set(String(id),Math.round((it.carton_price/it.carton_qty)*100)/100);
-      cart.set(id,(cart.get(id)||0)+n*it.carton_qty);
-    }else{
-      cartPx.delete(String(id));
-      cart.set(id,(cart.get(id)||0)+n);
-    }
-    saveCart();saveCartPx();drawCartBar();
-    toast("اتضاف للسلة: "+it.name+" — "+(unit==="carton"&&hasCarton?f(n)+" كرتونة":f(n)+" قطعة"));
+    cart.set(id,(cart.get(id)||0)+n);
+    saveCart();drawCartBar();
+    toast("اتضاف للسلة: "+it.name+" — "+f(n)+" قطعة");
     closeSheet();
   };
-  drawNums();sync();
+  sync();
 }
 
 /* ---------- cart sheet ---------- */
@@ -359,18 +332,26 @@ function openCart(){
   const rows=cartItems();
   if(!rows.length){closeSheet();return}
   let h='<div><h4>سلة الطلب</h4>';
-  h+=rows.map(({it,q,px})=>{const cn=(it.carton_qty>0&&it.carton_price>0&&cartPx.get(String(it.id))>0)?Math.round(q/it.carton_qty*1000)/1000:0;const lbl=cn?('كرتونة '+f(it.carton_qty)+' قطعة × '+f(cn)+' = '+money(px*q)):(money(px)+(isKg(it)?' للكيلو':' للقطعة')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(px*q));const cnt=cn?(f(cn)+' كرتونة'):(isKg(it)?gramsLabel(q):f(q));return '<div class="ln"><div class="t">'+esc(it.name)+'<small>'+lbl+'</small></div>'+
-    '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+cnt+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
-    '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>'}).join("");
-  const sheetTotal=rows.reduce((a,x)=>a+x.px*x.q,0);
+  h+=rows.map(({it,q,lt})=>{
+    let lbl, cnt;
+    if(isKg(it)){lbl=money(it.price)+' للكيلو × '+gramsLabel(q)+' = '+money(lt);cnt=gramsLabel(q);}
+    else if(it.carton_qty>0&&it.carton_price>0&&q>=it.carton_qty){
+      const k=Math.floor(q/it.carton_qty),rem=q%it.carton_qty;
+      lbl=(f(k)+' كرتونة'+(rem?' + '+f(rem)+' قطعة':'')+' = '+money(lt));cnt=f(q)+' قطعة';
+    } else {lbl=money(it.price)+' للقطعة × '+f(q)+' = '+money(lt);cnt=f(q)+' قطعة';}
+    return '<div class="ln"><div class="t">'+esc(it.name)+'<small>'+lbl+'</small></div>'+
+      '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+cnt+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
+      '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>';
+  }).join("");
+  const sheetTotal=rows.reduce((a,x)=>a+x.lt,0);
   h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(sheetTotal)+'</span></div></div>';
   h+='<p style="color:#7d766a;font-size:12.5px;margin:2px 0 0">التوصيل مش داخل في الحساب، بنكلمك نأكد السعر والميعاد.</p>';
   h+='<button type="button" class="btn pri" id="toCheckout">كمل الطلب</button><button type="button" class="btn gh" id="cartClose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
   sheet.querySelector("#cartClose").onclick=closeSheet;
   sheet.querySelector("#toCheckout").onclick=openCheckout;
-  sheet.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{const id=b.dataset.inc;const it=itemById(id);const step=it&&isKg(it)?0.25:((it&&it.carton_qty>0&&cartPx.get(String(id))>0)?it.carton_qty:1);cart.set(id,Math.round(((cart.get(id)||0)+step)*1000)/1000);saveCart();drawCartBar();openCart()});
-  sheet.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const id=b.dataset.dec;const it=itemById(id);const step=it&&isKg(it)?0.25:((it&&it.carton_qty>0&&cartPx.get(String(id))>0)?it.carton_qty:1);const q=Math.round(((cart.get(id)||0)-step)*1000)/1000;if(q<=0)cart.delete(id);else cart.set(id,q);saveCart();drawCartBar();cart.size?openCart():closeSheet()});
+  sheet.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{const id=b.dataset.inc;const it=itemById(id);const step=it&&isKg(it)?0.25:1;cart.set(id,Math.round(((cart.get(id)||0)+step)*1000)/1000);saveCart();drawCartBar();openCart()});
+  sheet.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const id=b.dataset.dec;const it=itemById(id);const step=it&&isKg(it)?0.25:1;const q=Math.round(((cart.get(id)||0)-step)*1000)/1000;if(q<=0)cart.delete(id);else cart.set(id,q);saveCart();drawCartBar();cart.size?openCart():closeSheet()});
   sheet.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cart.delete(b.dataset.del);saveCart();drawCartBar();cart.size?openCart():closeSheet()});
 }
 
@@ -419,7 +400,7 @@ async function sendOrder(){
   if(!rows.length){toast("السلة فاضية");return}
   const id=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)}));
   const body={id:id,customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
-    items:rows.map(({it,q,px})=>({id:it.id,name:it.name,qty:q,price:px,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(px*q*100)/100})),
+    items:rows.map(({it,q,lt})=>({id:it.id,name:it.name,qty:q,price:Math.round((lt/q)*100)/100,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(lt*100)/100})),
     total:Math.round(cartTotal()*100)/100};
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{

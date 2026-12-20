@@ -135,7 +135,7 @@ function drawOffers(){
   $("offersWrap").classList.toggle("hide",offs.length===0);
   $("offers").innerHTML=offs.map(it=>'<div class="ocard" data-go="'+esc(it.id)+'">'+
     '<span class="offBadge">خصم '+f(offerPct(it))+'٪</span>'+thumb(it)+
-    '<h4>'+esc(it.name)+'</h4><div class="pp"><b>'+f(it.price)+' ج</b><s>'+f(it.old_price)+' ج</s></div></div>').join("");
+    '<h4>'+esc(it.name)+'</h4><div class="pp"><b>'+f(it.price)+' ج</b><span class="unit">'+(isKg(it)?'/ كجم':'/ قطعة')+'</span><s>'+f(it.old_price)+' ج</s></div></div>').join("");
 }
 const WAICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg>';
 
@@ -262,6 +262,7 @@ function openPiece(id){
   let h='<div><h4>'+esc(it.name)+'</h4>';
   h+='<p class="pnote">'+money(it.price)+' للقطعة</p>';
   h+='<div class="fld"><label>اختار العدد</label><div class="wbtns">'+[1,2,3,4].map(n=>'<button type="button" data-n="'+n+'">'+f(n)+'</button>').join("")+'</div></div>';
+  if(it.carton_qty>0&&it.carton_price>0)h+='<div class="fld"><label>أو خد كرتونة كاملة</label><div class="wbtns"><button type="button" id="pcarton">كرتونة '+f(it.carton_qty)+' قطعة = '+money(it.carton_price)+'</button></div></div>';
   h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ٥"></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="pprice">'+money(0)+'</span></div><div id="pcount" class="pnote"></div></div>';
   h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
@@ -284,6 +285,7 @@ function openPiece(id){
     sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
     sync();
   };
+  const cbtn=sheet.querySelector("#pcarton"); if(cbtn)cbtn.onclick=()=>{n=it.carton_qty;sheet.querySelector("#pn").value="";sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));cbtn.classList.add("on");sync();};
   sheet.querySelector("#pclose").onclick=closeSheet;
   sheet.querySelector("#padd").onclick=()=>{
     if(n<=0)return;

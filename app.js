@@ -180,8 +180,8 @@ function shareItem(it){
 function itemById(id){return ITEMS.find(i=>i.id===String(id))}
 const cartPx=new Map();
 const PX_KEY="shawha_cart_px_v1";
-function loadCartPx(){try{const o=JSON.parse(localStorage.getItem(PX_KEY)||"{}");Object.keys(o).forEach(k=>cartPx.set(String(k),Number(o[k])||0))}catch(e){}}
-function saveCartPx(){try{const o={};cartPx.forEach((v,k)=>{o[k]=v});localStorage.setItem(PX_KEY,JSON.stringify(o))}catch(e){}}
+function loadCartPx(){}
+function saveCartPx(){}
 loadCartPx();
 function unitPriceOf(it,id){const o=cartPx.get(String(id));return o>0?o:it.price}
 function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q,px:unitPriceOf(it,id)})}return out}
@@ -317,7 +317,8 @@ function openCart(){
   h+=rows.map(({it,q,px})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(px)+(isKg(it)?' للكيلو':' للقطعة')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(px*q)+'</small></div>'+
     '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+(isKg(it)?gramsLabel(q):f(q))+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
     '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>').join("");
-  h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(cartTotal())+'</span></div></div>';
+  const sheetTotal=rows.reduce((a,x)=>a+x.px*x.q,0);
+  h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(sheetTotal)+'</span></div></div>';
   h+='<p style="color:#7d766a;font-size:12.5px;margin:2px 0 0">التوصيل مش داخل في الحساب، بنكلمك نأكد السعر والميعاد.</p>';
   h+='<button type="button" class="btn pri" id="toCheckout">كمل الطلب</button><button type="button" class="btn gh" id="cartClose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -379,7 +380,7 @@ async function sendOrder(){
   try{
     const r=await fetch(SB+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=minimal"},H),body:JSON.stringify(body)});
     if(!r.ok)throw new Error("http "+r.status);
-    cart.clear();saveCart();drawCartBar();
+    cart.clear();cartPx.clear();saveCart();drawCartBar();
     let orderNo=null;
     try{
       const nt=notifyTelegram(body);

@@ -306,9 +306,9 @@ function openCheckout(){
 
 function notifyTelegram(order){
   try{
-    fetch(SB+"/functions/v1/tg",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},
-      body:JSON.stringify({action:"notify",order:order})}).catch(()=>{});
-  }catch(e){}
+    return fetch(SB+"/functions/v1/tg",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},
+      body:JSON.stringify({action:"notify",order:order})}).then(r=>r.ok?r.json():null).catch(()=>null);
+  }catch(e){return Promise.resolve(null)}
 }
 
 async function sendOrder(){
@@ -329,16 +329,21 @@ async function sendOrder(){
     const r=await fetch(SB+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=minimal"},H),body:JSON.stringify(body)});
     if(!r.ok)throw new Error("http "+r.status);
     cart.clear();saveCart();drawCartBar();
-    notifyTelegram(body);
-    showSuccess(id,body);
+    let orderNo=null;
+    try{
+      const nt=notifyTelegram(body);
+      const res=await Promise.race([nt,new Promise(r=>setTimeout(()=>r(null),3500))]);
+      if(res&&res.order_no)orderNo=res.order_no;
+    }catch(e){}
+    showSuccess(id,body,orderNo);
   }catch(e){
     btn.disabled=false;btn.textContent="ابعت الطلب";
     toast("مش قادر أبعت الطلب، جرّب تاني أو ابعت واتساب");
   }
 }
 
-function showSuccess(id,body){
-  const ref=String(id).replace(/-/g,"").slice(0,6).toUpperCase();
+function showSuccess(id,body,orderNo){
+  const ref=orderNo?("#"+orderNo):String(id).replace(/-/g,"").slice(0,6).toUpperCase();
   const itemsTxt=body.items.map(x=>"• "+x.name+" × "+f(x.qty)+" = "+money(x.line)).join("\n");
   const waText="طلب جديد من الموقع (رقم "+ref+")\nالاسم: "+body.customer_name+"\nالموبايل: "+body.phone+"\n"+
     (body.mode==="delivery"?"توصيل: "+body.address:"استلام من المحل")+

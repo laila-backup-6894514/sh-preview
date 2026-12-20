@@ -38,10 +38,10 @@ async function load(){
   try{
     const [s,p]=await Promise.all([
       fetch(SB+"/rest/v1/shop_public?select=*",{headers:H}),
-      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort&order=sort.asc,created_at.asc",{headers:H})
+      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end&order=sort.asc,created_at.asc",{headers:H})
     ]);
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
-    if(p.ok){const d=await p.json();ITEMS=d.map(x=>({id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:x.old_price==null?0:Number(x.old_price),note:x.note||"",photo:x.photo||""}))}
+    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
     paintShop();buildTabs();draw();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';

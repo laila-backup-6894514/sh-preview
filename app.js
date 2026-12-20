@@ -178,8 +178,14 @@ function shareItem(it){
 
 /* ---------- cart ---------- */
 function itemById(id){return ITEMS.find(i=>i.id===String(id))}
-function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q})}return out}
-function cartTotal(){return cartItems().reduce((a,x)=>a+x.it.price*x.q,0)}
+const cartPx=new Map();
+const PX_KEY="shawha_cart_px_v1";
+function loadCartPx(){try{const o=JSON.parse(localStorage.getItem(PX_KEY)||"{}");Object.keys(o).forEach(k=>cartPx.set(String(k),Number(o[k])||0))}catch(e){}}
+function saveCartPx(){try{const o={};cartPx.forEach((v,k)=>{o[k]=v});localStorage.setItem(PX_KEY,JSON.stringify(o))}catch(e){}}
+loadCartPx();
+function unitPriceOf(it,id){const o=cartPx.get(String(id));return o>0?o:it.price}
+function cartItems(){const out=[];for(const [id,q] of cart){const it=itemById(id);if(it)out.push({it,q,px:unitPriceOf(it,id)})}return out}
+function cartTotal(){return cartItems().reduce((a,x)=>a+x.px*x.q,0)}
 function isKg(it){if(it&&it.unit)return it.unit==="kg";return /كيلو/.test((it&&it.name)||"")}
 function gramsOf(q){return Math.round(q*1000)}
 function gramsLabel(q){const g=gramsOf(q);return g>=1000?f(g/1000)+" كجم":f(g)+" جم"}
@@ -285,10 +291,12 @@ function openPiece(id){
     sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
     sync();
   };
-  const cbtn=sheet.querySelector("#pcarton"); if(cbtn)cbtn.onclick=()=>{n=it.carton_qty;sheet.querySelector("#pn").value="";sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));cbtn.classList.add("on");sync();};
+  const cbtn=sheet.querySelector("#pcarton"); let cartonMode=false; if(cbtn)cbtn.onclick=()=>{n=it.carton_qty;cartonMode=true;sheet.querySelector("#pn").value="";sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));cbtn.classList.add("on");sheet.querySelector("#pcount").textContent=f(it.carton_qty)+" قطعة في الكرتونة = "+money(it.carton_price);sync();};
   sheet.querySelector("#pclose").onclick=closeSheet;
   sheet.querySelector("#padd").onclick=()=>{
     if(n<=0)return;
+    if(cartonMode&&it.carton_price>0&&it.carton_qty>0){cartPx.set(String(id),Math.round((it.carton_price/it.carton_qty)*100)/100);saveCartPx();}
+    else{cartPx.delete(String(id));saveCartPx();}
     cart.set(id,(cart.get(id)||0)+n);
     saveCart();drawCartBar();
     toast("اتضاف للسلة: "+it.name+" — "+f(n)+" قطعة");
@@ -305,7 +313,7 @@ function openCart(){
   const rows=cartItems();
   if(!rows.length){closeSheet();return}
   let h='<div><h4>سلة الطلب</h4>';
-  h+=rows.map(({it,q})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(it.price)+(isKg(it)?' للكيلو':' للقطعة')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(it.price*q)+'</small></div>'+
+  h+=rows.map(({it,q,px})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(px)+(isKg(it)?' للكيلو':' للقطعة')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(px*q)+'</small></div>'+
     '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+(isKg(it)?gramsLabel(q):f(q))+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
     '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>').join("");
   h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(cartTotal())+'</span></div></div>';
@@ -364,7 +372,7 @@ async function sendOrder(){
   if(!rows.length){toast("السلة فاضية");return}
   const id=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)}));
   const body={id:id,customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
-    items:rows.map(({it,q})=>({id:it.id,name:it.name,qty:q,price:it.price,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(it.price*q*100)/100})),
+    items:rows.map(({it,q,px})=>({id:it.id,name:it.name,qty:q,price:px,unit:isKg(it)?"kg":"pc",grams:isKg(it)?gramsOf(q):null,line:Math.round(px*q*100)/100})),
     total:Math.round(cartTotal()*100)/100};
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{

@@ -326,9 +326,8 @@ async function sendOrder(){
     total:Math.round(cartTotal()*100)/100};
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{
-    const r=await fetch(SB+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=representation"},H),body:JSON.stringify(body)});
+    const r=await fetch(SB+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=minimal"},H),body:JSON.stringify(body)});
     if(!r.ok)throw new Error("http "+r.status);
-    try{const row=(await r.json())[0]||{};if(row.order_no)body.order_no=row.order_no;}catch(e){}
     cart.clear();saveCart();drawCartBar();
     notifyTelegram(body);
     showSuccess(id,body);

@@ -285,6 +285,7 @@ function openPiece(id){
   h+='<p class="pnote">'+money(it.price)+' للقطعة'+(hasCarton?' — كرتونة '+f(it.carton_qty)+' قطعة بـ'+money(it.carton_price)+' (القطعة جواها بـ'+money(Math.round((it.carton_price/it.carton_qty)*100)/100)+')':'')+'</p>';
   h+='<div class="fld"><label>اختار العدد</label><div class="wbtns" id="nSel"></div></div>';
   h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ١٥"></div>';
+  if(it.allow_amount!==false)h+='<div class="fld"><label for="pa">أو اشتري بمبلغ</label><input id="pa" type="number" inputmode="decimal" min="1" placeholder="مثال: ١٥٠"><small id="pahint" class="pnote"></small></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="pprice">'+money(0)+'</span></div><div id="pcount" class="pnote"></div></div>';
   h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -312,6 +313,20 @@ function openPiece(id){
     n=v>0?Math.floor(v):0;
     box.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
     sync();
+  };
+  const paEl=sheet.querySelector("#pa");
+  if(paEl)paEl.oninput=e=>{
+    const amt=Number(e.target.value)||0;
+    const hint=sheet.querySelector("#pahint");
+    if(amt>0){
+      let best=0;
+      for(let k=1;k<=300;k++){if(lineTotal(it,k)<=amt+0.001)best=k;else break;}
+      n=best;
+      hint.textContent=n?("= "+f(n)+" قطعة بـ"+money(Math.round(lineTotal(it,n)*100)/100)):"المبلغ مش كافي لأقل من قطعة";
+      sheet.querySelector("#pn").value="";
+      box.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
+      sync();
+    }else{n=0;hint.textContent="";sync();}
   };
   sheet.querySelector("#pclose").onclick=closeSheet;
   sheet.querySelector("#padd").onclick=()=>{

@@ -20,6 +20,13 @@ const cart=new Map();
 const CART_KEY="shawha_cart_v1";
 function loadCart(){try{const arr=JSON.parse(localStorage.getItem(CART_KEY)||"[]");if(Array.isArray(arr))arr.forEach(x=>{if(x&&x[0])cart.set(String(x[0]),Math.max(1,Number(x[1])||1))})}catch(e){}}
 function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify([...cart]))}catch(e){}}
+window.addEventListener("storage",e=>{
+  if(e.key===CART_KEY){cart.clear();loadCart();drawCartBar();if(sheet.classList.contains("on"))closeSheet();}
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible")return;
+  try{const raw=localStorage.getItem(CART_KEY)||"[]";const arr=JSON.parse(raw);const now=arr.map(x=>String(x[0])+":"+String(x[1])).sort().join(",");const mem=[...cart].map(x=>String(x[0])+":"+String(x[1])).sort().join(",");if(now!==mem){cart.clear();loadCart();drawCartBar();}}catch(e){}
+});
 
 /* ---------- helpers ---------- */
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),1900)}

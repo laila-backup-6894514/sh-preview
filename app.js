@@ -123,7 +123,7 @@ function draw(){
     return '<article class="item" id="p-'+esc(it.id)+'" data-id="'+esc(it.id)+'">'+thumb(it)+
       '<div class="body"><h3>'+esc(it.name)+'<span class="chip '+esc(it.section)+'">'+esc(SECTIONS[it.section]||"")+'</span></h3>'+
       (it.note?'<div class="note">'+esc(it.note)+'</div>':'')+
-      '<div class="price"><b>'+f(it.price)+'</b><span class="cur">ج</span>'+
+      '<div class="price"><b>'+f(it.price)+'</b><span class="cur">ج</span><span class="unit">'+(isKg(it)?'/ كجم':'/ قطعة')+'</span>'+
       (it.old_price>0?'<s>'+f(it.old_price)+' ج</s><span class="off">خصم '+f(off)+'٪</span>':'')+'</div>'+
       '<div class="acts"><button type="button" class="add" data-add="'+esc(it.id)+'">أضف للسلة</button>'+
       '<button type="button" class="sh" data-share="'+esc(it.id)+'" aria-label="شارك الصنف">'+WAICON+'<span>مشاركة</span></button></div></div></article>';
@@ -187,6 +187,7 @@ function cartCount(){return cartItems().reduce((a,x)=>a+(isKg(x.it)?1:x.q),0)}
 function addToCart(id){
   const it=itemById(id);if(!it)return;
   if(isKg(it)){openWeight(id);return}
+  openPiece(id);return;
   cart.set(id,(cart.get(id)||0)+1);saveCart();drawCartBar();toast("اتضاف للسلة: "+it.name);
   const b=document.querySelector('[data-add="'+id+'"]');if(b){b.classList.add("on");setTimeout(()=>b.classList.remove("on"),600)}
 }
@@ -255,6 +256,45 @@ function openWeight(id){
   sync();
 }
 
+/* ---------- piece sheet ---------- */
+function openPiece(id){
+  const it=itemById(id);if(!it)return;
+  let h='<div><h4>'+esc(it.name)+'</h4>';
+  h+='<p class="pnote">'+money(it.price)+' للقطعة</p>';
+  h+='<div class="fld"><label>اختار العدد</label><div class="wbtns">'+[1,2,3,4].map(n=>'<button type="button" data-n="'+n+'">'+f(n)+'</button>').join("")+'</div></div>';
+  h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ٥"></div>';
+  h+='<div class="sum"><div class="tot"><span>السعر</span><span id="pprice">'+money(0)+'</span></div><div id="pcount" class="pnote"></div></div>';
+  h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
+  sheet.innerHTML=h;sheet.classList.add("on");
+  let n=0;
+  const sync=()=>{
+    sheet.querySelector("#pprice").textContent=money(Math.round(it.price*n*100)/100);
+    sheet.querySelector("#pcount").textContent=n?(f(n)+" قطعة × "+money(it.price)):"اختار العدد";
+    const b=sheet.querySelector("#padd");b.disabled=n<=0;b.style.opacity=n>0?"":"0.5";
+  };
+  sheet.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
+    n=Number(b.dataset.n);
+    sheet.querySelector("#pn").value="";
+    sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",x===b));
+    sync();
+  });
+  sheet.querySelector("#pn").oninput=e=>{
+    const v=Number(e.target.value)||0;
+    n=v>0?Math.floor(v):0;
+    sheet.querySelectorAll("[data-n]").forEach(x=>x.classList.remove("on"));
+    sync();
+  };
+  sheet.querySelector("#pclose").onclick=closeSheet;
+  sheet.querySelector("#padd").onclick=()=>{
+    if(n<=0)return;
+    cart.set(id,(cart.get(id)||0)+n);
+    saveCart();drawCartBar();
+    toast("اتضاف للسلة: "+it.name+" — "+f(n)+" قطعة");
+    closeSheet();
+  };
+  sync();
+}
+
 /* ---------- cart sheet ---------- */
 const sheet=$("sheet");
 sheet.addEventListener("click",e=>{if(e.target===sheet)closeSheet()});
@@ -263,7 +303,7 @@ function openCart(){
   const rows=cartItems();
   if(!rows.length){closeSheet();return}
   let h='<div><h4>سلة الطلب</h4>';
-  h+=rows.map(({it,q})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(it.price)+(isKg(it)?' للكيلو':'')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(it.price*q)+'</small></div>'+
+  h+=rows.map(({it,q})=>'<div class="ln"><div class="t">'+esc(it.name)+'<small>'+money(it.price)+(isKg(it)?' للكيلو':' للقطعة')+' × '+(isKg(it)?gramsLabel(q):f(q))+' = '+money(it.price*q)+'</small></div>'+
     '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+(isKg(it)?gramsLabel(q):f(q))+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
     '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>').join("");
   h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(cartTotal())+'</span></div></div>';

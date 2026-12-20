@@ -100,6 +100,8 @@ a{color:var(--red)}
           <div class="fld"><label for="fPrice">السعر (ج)</label><input id="fPrice" type="number" inputmode="decimal" min="0" step="0.25" placeholder="0"></div>
         </div>
         <div class="fld"><label for="fOld">السعر قبل الخصم (اختياري)</label><input id="fOld" type="number" inputmode="decimal" min="0" step="0.25" placeholder="سيبها فاضية لو مفيش خصم"><div class="hint">لو كتبت رقم أكبر من السعر، الصنف هيظهر أوتوماتيك في قسم «عروض» بشارة خصم.</div></div>
+        <div class="fld"><label for="fStart">العرض يبدأ (اختياري)</label><input id="fStart" type="datetime-local"><div class="hint">سيبها فاضية لو العرض شغال من دلوقتي.</div></div>
+        <div class="fld"><label for="fEnd">العرض ينتهي (اختياري)</label><input id="fEnd" type="datetime-local"><div class="hint">لما الوقت يخلص، السعر القديم بيرجع لوحده والصنف بيخرج من «عروض».</div></div>
         <div class="fld"><label for="fNote">ملاحظة تظهر للزبون (اختياري)</label><input id="fNote" type="text" placeholder="مثال: كيس ١ كيلو"></div>
         <div class="fld"><label for="fPhoto">صورة الصنف (اختياري)</label><input id="fPhoto" type="file" accept="image/*"><div class="hint">الصورة بتتصغر أوتوماتيك قبل الرفع.</div><div id="photoPrev" style="margin-top:8px"></div></div>
         <div class="grid2">

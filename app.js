@@ -282,6 +282,7 @@ function openPiece(id){
   }
   h+='<div class="fld"><label>اختار العدد</label><div class="wbtns" id="nSel"></div></div>';
   h+='<div class="fld"><label for="pn">أو اكتب العدد</label><input id="pn" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ٥"></div>';
+  h+='<div id="psug" class="pnote" style="display:none;background:#fff6e5;border:1px solid #f0d9a8;border-radius:12px;padding:10px;margin:8px 0"></div>';
   h+='<div class="sum"><div class="tot"><span>السعر</span><span id="pprice">'+money(0)+'</span></div><div id="pcount" class="pnote"></div></div>';
   h+='<button type="button" class="btn pri" id="padd">أضف للسلة</button><button type="button" class="btn gh" id="pclose">رجوع للأصناف</button></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -299,6 +300,20 @@ function openPiece(id){
     });
   };
   const sync=()=>{
+    const sug=sheet.querySelector("#psug");
+    if(sug){
+      if(hasCarton&&unit==="pc"&&n>=it.carton_qty){
+        const k=Math.floor(n/it.carton_qty);
+        sug.style.display="";
+        sug.innerHTML="الكرتونة أوفر: "+f(k)+" كرتونة ("+f(k*it.carton_qty)+" قطعة) بـ"+money(k*it.carton_price)+" بدل "+money(n*it.price)+' <button type="button" id="psugGo" style="border:0;background:var(--red);color:#fff;border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:700;cursor:pointer;margin-inline-start:6px">حوّلها</button>';
+        sug.querySelector("#psugGo").onclick=()=>{
+          unit="carton";n=k;
+          sheet.querySelectorAll("#unitSel [data-u]").forEach(x=>x.classList.toggle("on",x.dataset.u==="carton"));
+          sheet.querySelector("#pn").value="";
+          drawNums();sync();
+        };
+      }else{sug.style.display="none";sug.innerHTML="";}
+    }
     const tot=unitPrice()*n;
     sheet.querySelector("#pprice").textContent=money(Math.round(tot*100)/100);
     if(!n){sheet.querySelector("#pcount").textContent="اختار العدد";}

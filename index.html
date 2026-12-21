@@ -167,10 +167,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .bname{margin:0;font-size:17px;line-height:1.35;color:var(--red-d);padding-inline-end:64px}
 .bcount{font-size:12.5px;color:var(--mut);margin-top:3px}
 .bphotos{display:flex;gap:8px;margin:10px 0 8px}
-.bphotos .bph{flex:1 1 0;min-width:0;max-width:96px;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#fdeceb,#f9e2e1);display:grid;place-items:center;color:#b7202b66}
-.bphotos .bph img{width:100%;height:100%;object-fit:cover;display:block}
-.bphotos .bph svg{width:26px;height:26px;color:#c98b8f}
-.bphotos .bph.more{font-size:15px;font-weight:800;color:var(--red-d);background:#f6efe4;border:1px dashed var(--line)}
+.bphotos .bph{position:relative;flex:1 1 0;min-width:0;max-width:96px;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#f6efe4;display:grid;place-items:center;color:#c98b8f}
+.bphotos .bph img{width:100%;height:100%;object-fit:contain;display:block;background:#f6efe4}
+.bphotos .bph .bscrim{position:absolute;inset:0;background:#00000066}
+.bphotos .bph .bmore{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;z-index:2;text-shadow:0 1px 4px #00000066}
+.bphotos .bph.bnoimg{display:grid;gap:4px;font-size:11px;font-weight:700;color:#b7202b99;max-width:none}
+.bphotos .bph.bnoimg svg{width:24px;height:24px}
 .bprice{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:6px 0 10px}
 .bprice b{font-size:26px;line-height:1;color:var(--red)}
 .bprice s{font-size:15px;color:#9a9384;text-decoration-thickness:1px;text-decoration-color:#c3bcb0}
@@ -243,5 +245,5 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 <div class="sheet" id="sheet"></div>
 <div class="pick" id="pick"></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 </body></html>

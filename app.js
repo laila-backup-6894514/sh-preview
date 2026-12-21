@@ -149,7 +149,7 @@ function okPhoto(p){
 }
 function thumb(it){
   if(it.photo&&okPhoto(it.photo))
-    return '<div class="media"><img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async"></div>';
+    return '<div class="media"><img crossorigin="anonymous" src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async"></div>';
   return '<div class="media"><div class="ph">'+BOXICON+'<span>'+esc((it.name||"").trim().slice(0,14))+'</span></div></div>';
 }
 

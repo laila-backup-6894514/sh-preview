@@ -161,20 +161,52 @@ function drawBundles(){
   wrap.classList.toggle("hide",!show);
   if(!show){wrap.querySelector("#bundles").innerHTML="";return}
   wrap.querySelector("#bundles").innerHTML=list.map(b=>{
-    const photos=b.items.slice(0,4).map(x=>{const it=isCustom(x)?{name:x.name,photo:x.photo}:itemById(x.id);return '<div class="bph">'+thumb(it)+'</div>'}).join("");
-    const save=bundleSavings(b);
-    const pct=bundleOrig(b)>0?Math.round((bundleOrig(b)-b.price)/bundleOrig(b)*100):0;
-    return '<article class="bcard"><span class="bbadge">خصم '+f(pct)+'٪</span><div class="bphotos">'+photos+'</div>'+
-      '<div class="bbody"><h4>'+esc(b.name)+'</h4>'+
-      '<div class="bitems">'+esc(b.items.map(x=>bItemName(x)+' × '+f(x.qty)).join(" • "))+'</div>'+
-      '<div class="bprice"><b>'+money(b.price)+'</b>'+(save>0?'<span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
-      (save>0?'<div class="bwas">بدل <s>'+money(bundleOrig(b))+'</s></div>':'')+
-      '<button type="button" class="btn pri badd" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button></div></article>';
+    const all=b.items;
+    const shown=all.length>4?all.slice(0,3):all.slice(0,4);
+    const photos=shown.map(x=>{
+      const it=isCustom(x)?{name:x.name,photo:x.photo}:itemById(x.id);
+      const p=(it&&it.photo)||"";
+      const ok=/^https:\/\/vpafkqvtnjcnawfoervl\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(p)||/^(img\/)?[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(p);
+      return '<div class="bph">'+(ok?'<img src="'+esc(p)+'" alt="'+esc(bItemName(x))+'" loading="lazy" decoding="async">':'<span>'+BOXICON+'</span>')+'</div>';
+    }).join("");
+    const more=all.length>4?'<div class="bph more">+'+f(all.length-3)+'</div>':"";
+    const orig=bundleOrig(b),save=bundleSavings(b);
+    const pct=orig>0?Math.round((orig-b.price)/orig*100):0;
+    return '<article class="bcard" data-bopen="'+esc(b.id)+'">'+
+      (pct>0?'<span class="bbadge">خصم '+f(pct)+'٪</span>':'')+
+      '<h4 class="bname">'+esc(b.name)+'</h4>'+
+      '<div class="bcount">'+f(bItemsCount(b))+' أصناف</div>'+
+      '<div class="bphotos">'+photos+more+'</div>'+
+      '<div class="bprice"><b>'+money(b.price)+'</b>'+(orig>b.price?'<s>'+money(orig)+'</s>':'')+(save>0?'<span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
+      '<button type="button" class="btn pri badd" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button>'+
+      '</article>';
   }).join("");
+}
+function openBundle(id){
+  const b=BUNDLES.find(x=>x.id===String(id));
+  if(!b||!bundleOk(b)){toast("العرض ده مش متاح دلوقتي");return}
+  let h='<div><h4>'+esc(b.name)+'</h4>';
+  h+='<div class="blist">'+b.items.map(x=>{
+    const it=isCustom(x)?{name:x.name,photo:x.photo}:itemById(x.id);
+    const p=(it&&it.photo)||"";
+    const ok=/^https:\/\/vpafkqvtnjcnawfoervl\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(p)||/^(img\/)?[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(p);
+    return '<div class="brow"><div class="bthumb">'+(ok?'<img src="'+esc(p)+'" alt="">':BOXICON)+'</div>'+
+      '<div class="bt">'+esc(bItemName(x))+'<small>'+f(x.qty)+' × '+money(bItemPrice(x))+'</small></div></div>';
+  }).join("")+'</div>';
+  const orig=bundleOrig(b),save=bundleSavings(b);
+  h+='<div class="sum"><div class="tot"><span>سعر العرض</span><span>'+money(b.price)+'</span></div>'+
+     (orig>b.price?'<div class="tot" style="color:#7d766a;font-size:13px"><span>لو اشتريتهم لوحدهم</span><span><s>'+money(orig)+'</s></span></div>':'')+
+     (save>0?'<div class="tot" style="color:#1c7a3e;font-size:13px"><span>توفير</span><span>'+money(save)+'</span></div>':'')+'</div>';
+  h+='<button type="button" class="btn pri" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button>'+
+     '<button type="button" class="btn gh" id="bClose">رجوع للعروض</button></div>';
+  sheet.innerHTML=h;sheet.classList.add("on");
+  sheet.querySelector("#bClose").onclick=closeSheet;
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-badd]");
   if(b){addBundle(b.dataset.badd);return}
+  const bo=e.target.closest("[data-bopen]");
+  if(bo){openBundle(bo.dataset.bopen);return}
   const d=e.target.closest("[data-bdel]");
   if(d){bcart.delete(d.dataset.bdel);saveBCart();drawCartBar();(bcart.size||cart.size)?openCart():closeSheet();return}
   const i=e.target.closest("[data-binc]");

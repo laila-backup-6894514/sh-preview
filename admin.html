@@ -83,6 +83,7 @@ a{color:var(--red)}
   <div id="app" class="hide">
     <div class="tabs" id="tabs">
       <button data-t="products" class="on" type="button">الأصناف</button>
+      <button data-t="bundles" type="button">العروض المجمّعة</button>
       <button data-t="phones" type="button">الأرقام</button>
       <button data-t="delivery" type="button">التوصيل</button>
       <button data-t="telegram" type="button">تليجرام</button>
@@ -129,6 +130,40 @@ a{color:var(--red)}
           <button class="btn pri" id="saveProduct" type="button">حفظ</button>
           <button class="btn gh" id="cancelProduct" type="button">إلغاء</button>
           <button class="btn dg hide" id="delProduct" type="button">امسح الصنف</button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- bundles -->
+    <section id="tab-bundles" class="hide">
+      <div class="card">
+        <h2>العروض المجمّعة</h2>
+        <p style="font-size:13px;color:#7d766a;margin:0 0 10px">عرض = كذا صنف مع بعض بسعر واحد. بيظهر في قسم «عروض» في الموقع أول حاجة.</p>
+        <button class="btn pri" id="newBundle" type="button">+ عرض جديد</button>
+        <div id="bundleList" style="margin-top:8px"></div>
+      </div>
+      <div class="card hide" id="bundleForm">
+        <h2 id="bundleTitle">عرض جديد</h2>
+        <div class="fld"><label for="bName">اسم العرض</label><input id="bName" type="text" placeholder="مثال: باقة العزومة"></div>
+        <div class="fld"><label for="bPrice">سعر العرض كله (ج)</label><input id="bPrice" type="number" inputmode="decimal" min="1" step="0.25" placeholder="مثال: 400"></div>
+        <div class="grid2">
+          <div class="fld"><label for="bStart">العرض يبدأ (اختياري)</label><input id="bStart" type="datetime-local"></div>
+          <div class="fld"><label for="bEnd">العرض ينتهي (اختياري)</label><input id="bEnd" type="datetime-local"></div>
+        </div>
+        <div class="fld"><label>ظاهر في الموقع؟</label><div class="sw"><button type="button" id="bActive" class="on"></button><span id="bActiveL">ظاهر</span></div></div>
+        <div class="fld"><label>أصناف العرض</label>
+          <input id="bSearch" type="search" placeholder="دور على صنف بالاسم">
+          <div id="bPicker" style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px;margin-top:6px"></div>
+        </div>
+        <div class="card" style="background:#fbf6ee;margin:8px 0">
+          <div style="display:flex;justify-content:space-between;font-size:14px"><span>مجموع أسعار الأصناف</span><b id="bOrig">0 ج</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:6px"><span>الفرق اللي العميل يوفره</span><b id="bSave" style="color:var(--ok)">0 ج</b></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn pri" id="saveBundle" type="button">حفظ</button>
+          <button class="btn gh" id="cancelBundle" type="button">إلغاء</button>
+          <button class="btn dg hide" id="delBundle" type="button">امسح العرض</button>
         </div>
       </div>
     </section>
@@ -188,5 +223,5 @@ a{color:var(--red)}
 </div>
 <footer>شوحها متطلبهاش — صفحة الإدارة</footer>
 <script src="auth.js?v=4"></script>
-<script src="admin.js?v=8"></script>
+<script src="admin.js?v=9"></script>
 </body></html>

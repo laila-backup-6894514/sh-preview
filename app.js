@@ -607,6 +607,11 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 /* ---------- عرض الصورة الأصلية بالحجم الكامل ---------- */
 function openPhoto(src){
   if(!src) return;
+  if(!document.getElementById("pvCss")){
+    var st=document.createElement("style"); st.id="pvCss";
+    st.textContent=".pv{position:fixed;inset:0;background:#0b0b0dee;z-index:9999;display:grid;place-items:center;padding:14px}.pv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}.pv .pvx{position:absolute;top:14px;left:14px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#111;font-size:20px;font-weight:800;line-height:44px;text-align:center;cursor:pointer}";
+    document.head.appendChild(st);
+  }
   var pv=document.createElement("div");
   pv.className="pv";
   var im=document.createElement("img"); im.src=src; im.alt="";

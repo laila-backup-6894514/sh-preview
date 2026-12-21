@@ -15,9 +15,13 @@ const norm=s=>String(s||"").toLowerCase()
 let SHOP={shop_name:"شوحها متطلبهاش",slogan:"هندلع كرشك",phones:["01064645164"],delivery_open:true,
   delivery_note:"التوصيل بيتم لما تتجمع الطلبات، وهنكلمك نأكد الميعاد والسعر.",
   address:"قنطرة النعناعية، أشمون، المنوفية",lat:30.279351,lng:31.076464};
-let ITEMS=[], cat="all", term="", mode="delivery";
+let ITEMS=[], BUNDLES=[], cat="all", term="", mode="delivery";
 const cart=new Map();
 const CART_KEY="shawha_cart_v1";
+const BCART_KEY="shawha_bundles_v1";
+const bcart=new Map();
+function loadBCart(){try{const arr=JSON.parse(localStorage.getItem(BCART_KEY)||"[]");if(Array.isArray(arr))arr.forEach(x=>{if(x&&x[0])bcart.set(String(x[0]),Math.max(1,Number(x[1])||1))})}catch(e){}}
+function saveBCart(){try{localStorage.setItem(BCART_KEY,JSON.stringify([...bcart]))}catch(e){}}
 function loadCart(){try{const arr=JSON.parse(localStorage.getItem(CART_KEY)||"[]");if(Array.isArray(arr))arr.forEach(x=>{if(x&&x[0])cart.set(String(x[0]),Math.max(1,Number(x[1])||1))})}catch(e){}}
 function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify([...cart]))}catch(e){}}
 window.addEventListener("storage",e=>{
@@ -43,13 +47,15 @@ function offerPct(it){return it.old_price>0?Math.round((it.old_price-it.price)/i
 /* ---------- load ---------- */
 async function load(){
   try{
-    const [s,p]=await Promise.all([
+    const [s,p,b3]=await Promise.all([
       fetch(SB+"/rest/v1/shop_public?select=*",{headers:H}),
-      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc",{headers:H})
+      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc",{headers:H}),
+      fetch(SB+"/rest/v1/bundles?select=id,name,price,items,active,starts_at,ends_at,sort&order=sort.asc,created_at.asc",{headers:H})
     ]);
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
     if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
-    paintShop();buildTabs();draw();openDeepLink();
+    try{const bb=await b3.json();BUNDLES=(Array.isArray(bb)?bb:[]).map(b=>({id:String(b.id),name:b.name,price:Number(b.price)||0,items:(Array.isArray(b.items)?b.items:[]).map(x=>({id:String(x.id||x.product_id||""),qty:Math.max(1,Number(x.qty||x.q||1))})),active:b.active!==false,starts:b.starts_at?Date.parse(b.starts_at):null,ends:b.ends_at?Date.parse(b.ends_at):null,sort:b.sort||0}))}catch(e){BUNDLES=[]}
+    loadBCart();paintShop();buildTabs();draw();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';
   }
@@ -93,7 +99,7 @@ function pickPhone(kind){
 }
 
 /* ---------- tabs + list ---------- */
-const TABS=[["all","الكل"],["offers","عروض"],["frozen","مجمدات"],["snacks","مقرمشات وتسالي"]];
+const TABS=[["offers","عروض"],["all","الكل"],["frozen","مجمدات"],["snacks","مقرمشات وتسالي"]];
 function buildTabs(){
   $("tabs").innerHTML=TABS.map(([k,l])=>'<button type="button" data-k="'+k+'" class="'+(k===cat?"on":"")+'">'+l+'</button>').join("");
 }
@@ -122,6 +128,51 @@ function thumb(it){
     return '<div class="media"><img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async"></div>';
   return '<div class="media"><div class="ph">'+BOXICON+'<span>'+esc((it.name||"").trim().slice(0,14))+'</span></div></div>';
 }
+
+/* ---------- bundles (عروض مجمّعة) ---------- */
+function bundleLive(b){const n=Date.now();return b.active&&(!b.starts||b.starts<=n)&&(!b.ends||b.ends>=n)}
+function bundleItems(b){return b.items.map(x=>({it:itemById(x.id),qty:x.qty})).filter(x=>x.it&&bundleLive({active:true,starts:null,ends:null}))}
+function bundleOk(b){
+  if(!bundleLive(b)||!b.items.length)return false;
+  return b.items.every(x=>{const it=itemById(x.id);return it&&x.qty>0});
+}
+function bundleOrig(b){return Math.round(b.items.reduce((a,x)=>{const it=itemById(x.id);return a+(it&&!isPaw(it)?it.price*x.qty:0)},0)*100)/100}
+function bundleSavings(b){return Math.max(0,Math.round((bundleOrig(b)-b.price)*100)/100)}
+function bItemsCount(b){return b.items.reduce((a,x)=>a+x.qty,0)}
+function bundleCartRows(){const out=[];for(const [id,q] of bcart){const b=BUNDLES.find(x=>x.id===id);if(b&&bundleOk(b))out.push({b,q})}return out}
+function bundleTotal(){return bundleCartRows().reduce((a,x)=>a+x.b.price*x.q,0)}
+function addBundle(id){
+  const b=BUNDLES.find(x=>x.id===String(id));if(!b||!bundleOk(b)){toast("العرض ده مش متاح دلوقتي");return}
+  bcart.set(b.id,(bcart.get(b.id)||0)+1);saveBCart();drawCartBar();toast("العرض اتضاف للسلة ✓");
+}
+function drawBundles(){
+  const list=BUNDLES.filter(bundleOk);
+  const wrap=$("bundleWrap");
+  if(!wrap)return;
+  const show=list.length&&(cat==="all"||cat==="offers")&&!term;
+  wrap.classList.toggle("hide",!show);
+  if(!show){wrap.querySelector("#bundles").innerHTML="";return}
+  wrap.querySelector("#bundles").innerHTML=list.map(b=>{
+    const photos=b.items.slice(0,4).map(x=>{const it=itemById(x.id);return '<div class="bph">'+thumb(it)+'</div>'}).join("");
+    const save=bundleSavings(b);
+    return '<article class="bcard"><div class="bphotos">'+photos+'</div>'+
+      '<div class="bbody"><h4>'+esc(b.name)+'</h4>'+
+      '<div class="bitems">'+esc(b.items.map(x=>{const it=itemById(x.id);return (it?it.name:"")+' × '+f(x.qty)}).join(" • "))+'</div>'+
+      '<div class="bprice"><b>'+money(b.price)+'</b>'+(save>0?'<s>'+money(bundleOrig(b))+'</s><span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
+      '<button type="button" class="btn pri badd" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button></div></article>';
+  }).join("");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-badd]");
+  if(b){addBundle(b.dataset.badd);return}
+  const d=e.target.closest("[data-bdel]");
+  if(d){bcart.delete(d.dataset.bdel);saveBCart();drawCartBar();(bcart.size||cart.size)?openCart():closeSheet();return}
+  const i=e.target.closest("[data-binc]");
+  if(i){bcart.set(i.dataset.binc,(bcart.get(i.dataset.binc)||0)+1);saveBCart();drawCartBar();openCart();return}
+  const m=e.target.closest("[data-bdec]");
+  if(m){const q=(bcart.get(m.dataset.bdec)||0)-1;if(q<=0)bcart.delete(m.dataset.bdec);else bcart.set(m.dataset.bdec,q);saveBCart();drawCartBar();(bcart.size||cart.size)?openCart():closeSheet();return}
+});
+
 function draw(){
   const r=filtered();
   $("count").textContent=f(r.length)+" صنف";
@@ -135,7 +186,7 @@ function draw(){
       '<div class="acts"><button type="button" class="add" data-add="'+esc(it.id)+'">أضف للسلة</button>'+
       '<button type="button" class="sh" data-share="'+esc(it.id)+'" aria-label="شارك الصنف">'+WAICON+'<span>مشاركة</span></button></div></div></article>';
   }).join(""):(ITEMS.length===0?'<div class="none"><b>🛒</b>المحل لسه بيجهّز أصنافه<br>كلمنا واتساب ونقولك المتاح</div>':'<div class="none"><b>⌕</b>مفيش صنف بالاسم ده<br>جرّب اسم تاني أو كلمنا واتساب</div>');
-  drawOffers();
+  drawOffers();drawBundles();
 }
 function drawOffers(){
   const offs=ITEMS.filter(i=>i.old_price>0);
@@ -214,9 +265,9 @@ function addToCart(id){
   const b=document.querySelector('[data-add="'+id+'"]');if(b){b.classList.add("on");setTimeout(()=>b.classList.remove("on"),600)}
 }
 function drawCartBar(){
-  const bar=$("cartbar"),n=cartCount();
+  const bar=$("cartbar"),n=cartCount()+[...bcart.values()].reduce((a,b)=>a+b,0);
   bar.classList.toggle("on",n>0);
-  bar.innerHTML='<b>السلة ('+f(n)+')</b><span>'+money(cartTotal())+'</span>';
+  bar.innerHTML='<b>السلة ('+f(n)+')</b><span>'+money(cartTotal()+bundleTotal())+'</span>';
 }
 $("cartbar").onclick=()=>openCart();
 
@@ -352,9 +403,13 @@ const sheet=$("sheet");
 sheet.addEventListener("click",e=>{if(e.target===sheet)closeSheet()});
 function closeSheet(){sheet.classList.remove("on");sheet.innerHTML=""}
 function openCart(){
-  const rows=cartItems();
-  if(!rows.length){closeSheet();return}
+  const rows=cartItems(),brows=bundleCartRows();
+  if(!rows.length&&!brows.length){closeSheet();return}
   let h='<div><h4>سلة الطلب</h4>';
+  h+=brows.map(({b,q})=>'<div class="ln"><div class="t">عرض: '+esc(b.name)+'<small>'+f(bItemsCount(b))+' أصناف = '+money(b.price*q)+'</small>'+
+    '<small style="display:block;color:#7d766a;font-size:11.5px;margin-top:2px">'+esc(b.items.map(x=>{const it=itemById(x.id);return (it?it.name:"")+' × '+f(x.qty)}).join(" • "))+'</small></div>'+
+    '<div class="qty"><button type="button" data-bdec="'+esc(b.id)+'">−</button><b>'+f(q)+'</b><button type="button" data-binc="'+esc(b.id)+'">+</button></div>'+
+    '<button type="button" class="x" data-bdel="'+esc(b.id)+'">×</button></div>').join("");
   h+=rows.map(({it,q,lt})=>{
     let lbl, cnt;
     if(isPaw(it)){lbl=f(q)+' قطعة — السعر بعد الوزن';cnt=f(q)+' قطعة';}
@@ -367,7 +422,7 @@ function openCart(){
       '<div class="qty"><button type="button" data-dec="'+esc(it.id)+'">−</button><b>'+cnt+'</b><button type="button" data-inc="'+esc(it.id)+'">+</button></div>'+
       '<button type="button" class="x" data-del="'+esc(it.id)+'">×</button></div>';
   }).join("");
-  const sheetTotal=rows.reduce((a,x)=>a+(isPaw(x.it)?0:x.lt),0);
+  const sheetTotal=rows.reduce((a,x)=>a+(isPaw(x.it)?0:x.lt),0)+bundleTotal();
   const pawItems=rows.filter(x=>isPaw(x.it));
   h+='<div class="sum"><div class="tot"><span>الإجمالي</span><span>'+money(sheetTotal)+(pawItems.length?' + سعر '+esc(pawItems.map(x=>x.it.name).join(' و '))+' بعد الوزن':'')+'</span></div></div>';
   h+='<p style="color:#7d766a;font-size:12.5px;margin:2px 0 0">التوصيل مش داخل في الحساب، بنكلمك نأكد السعر والميعاد.</p>';
@@ -394,7 +449,7 @@ function openCheckout(){
   h+='<div class="dnote'+(open?"":" closed")+'" id="dnote">'+(open?esc(SHOP.delivery_note||"التوصيل بيتم لما تتجمع الطلبات، وهنكلمك نأكد الميعاد والسعر."):"التوصيل مقفول دلوقتي. تقدر تستلم طلبك من المحل، أو كلمنا واتساب ونشوف.")+'</div>';
   h+='<div class="fld"><label for="cnote">ملاحظات (اختياري)</label><textarea id="cnote" placeholder="أي حاجة تحب تقولها لصاحب المحل"></textarea></div>';
   const paw2=cartItems().filter(x=>isPaw(x.it));
-  h+='<div class="sum"><div class="tot"><span>إجمالي الطلب</span><span>'+money(cartTotal())+(paw2.length?' + سعر '+esc(paw2.map(x=>x.it.name).join(' و '))+' بعد الوزن':'')+'</span></div></div>';
+  h+='<div class="sum"><div class="tot"><span>إجمالي الطلب</span><span>'+money(cartTotal()+bundleTotal())+(paw2.length?' + سعر '+esc(paw2.map(x=>x.it.name).join(' و '))+' بعد الوزن':'')+'</span></div></div>';
   h+='<button type="button" class="btn pri" id="sendOrder">ابعت الطلب</button><button type="button" class="btn gh" id="backCart">رجوع للسلة</button>';
   h+='<p style="color:#7d766a;font-size:12px;text-align:center;margin:10px 0 0">مفيش دفع أونلاين. بتدفع عند الاستلام.</p></div>';
   sheet.innerHTML=h;sheet.classList.add("on");
@@ -422,17 +477,18 @@ async function sendOrder(){
   if(name.length<2){toast("اكتب اسمك");$("cn").focus();return}
   if(!/^[0-9+\s-]{8,16}$/.test(phone)){toast("اكتب رقم موبايل صح");$("cp").focus();return}
   if(mode==="delivery"&&addr.length<5){toast("اكتب العنوان بالتفصيل");$("ca").focus();return}
-  const rows=cartItems();
-  if(!rows.length){toast("السلة فاضية");return}
+  const rows=cartItems(),brows=bundleCartRows();
+  if(!rows.length&&!brows.length){toast("السلة فاضية");return}
   btn.disabled=true;btn.textContent="بنسجل الطلب...";
   try{
     const r=await fetch(SB+"/functions/v1/order",{method:"POST",
       headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},
       body:JSON.stringify({name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
-        items:rows.map(({it,q})=>({id:it.id,qty:q}))})});
+        items:rows.map(({it,q})=>({id:it.id,qty:q})),
+        bundles:brows.map(({b,q})=>({id:b.id,qty:q}))})});
     let res=null;try{res=await r.json()}catch(e){}
     if(!r.ok||!res||!res.id)throw new Error((res&&res.error)||"http "+r.status);
-    cart.clear();cartPx.clear();saveCart();drawCartBar();
+    cart.clear();cartPx.clear();bcart.clear();saveCart();saveBCart();drawCartBar();
     showSuccess(res.id,{customer_name:name,phone:phone,mode:mode,address:mode==="delivery"?addr:"",note:note,
       items:res.items||[],total:Number(res.total)||0},res.order_no);
   }catch(e){

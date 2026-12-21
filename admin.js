@@ -4,7 +4,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;
 const f=n=>Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2});
 const SECTIONS={frozen:"مجمدات",snacks:"مقرمشات وتسالي"};
 
-let PRODUCTS=[], SETTINGS=null, editing=null, photoUrl="";
+let PRODUCTS=[], BUNDLES=[], SETTINGS=null, editing=null, photoUrl="", editBundle=null, bSel=new Map();
 
 function msg(text,ok){
   const m=$("msg");
@@ -23,7 +23,7 @@ function msg(text,ok){
 function showLogin(){$("loginBox").classList.remove("hide");$("app").classList.add("hide")}
 function showApp(){
   $("loginBox").classList.add("hide");$("app").classList.remove("hide");
-  loadProducts();loadSettings();
+  loadProducts();loadSettings();loadBundles();
 }
 $("loginBtn").onclick=async()=>{
   const pw=$("pw").value;
@@ -41,7 +41,7 @@ $("logout").onclick=()=>{clearSess();location.reload()};
 $("tabs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-t]");if(!b)return;
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["products","phones","delivery","telegram","password"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.t));
+  ["products","bundles","phones","delivery","telegram","password"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.t));
 });
 
 /* ---------- products ---------- */
@@ -173,6 +173,95 @@ $("delProduct").onclick=async()=>{
     await api("/rest/v1/products?id=eq."+encodeURIComponent(editing.id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
     $("formCard").classList.add("hide");editing=null;await loadProducts();msg("الصنف اتمسح",true);
   }catch(e){msg("مش قادر أمسح: "+e.message,false)}
+};
+
+
+/* ---------- bundles ---------- */
+async function loadBundles(){
+  try{BUNDLES=await api("/rest/v1/bundles?select=*&order=sort.asc,created_at.asc");renderBundles()}
+  catch(e){msg("مش قادر أجيب العروض: "+e.message,false)}
+}
+function bOrig(b){return (b.items||[]).reduce((a,x)=>{const p=PRODUCTS.find(q=>String(q.id)===String(x.id));return a+(p&&!p.price_after_weight?Number(p.price)*Number(x.qty||1):0)},0)}
+function renderBundles(){
+  const box=$("bundleList");
+  if(!BUNDLES.length){box.innerHTML='<p style="color:#7d766a;font-size:13px">مفيش عروض لسه. اضغط «عرض جديد».</p>';return}
+  box.innerHTML=BUNDLES.map(b=>{
+    const orig=bOrig(b),save=Math.max(0,orig-Number(b.price));
+    return '<div class="row"><div class="t"><b>'+esc(b.name)+(b.active?'':'<span class="tag hid">موقوف</span>')+'</b>'+
+      '<small>'+f(b.price)+' ج'+(save>0?' — بدل '+f(orig)+' ج (توفير '+f(save)+' ج)':'')+' — '+(b.items||[]).length+' أصناف</small></div>'+
+      '<button class="btn gh sm" type="button" data-bedit="'+esc(b.id)+'">تعديل</button></div>';
+  }).join("");
+  box.querySelectorAll("[data-bedit]").forEach(x=>x.onclick=()=>openBundleForm(BUNDLES.find(b=>String(b.id)===x.dataset.bedit)));
+}
+function toLocal(v){if(!v)return "";const d=new Date(v);const pad=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function setBSw(on){const b=$("bActive");b.classList.toggle("on",!!on);$("bActiveL").textContent=on?"ظاهر":"موقوف";b.dataset.v=on?"1":"0"}
+$("bActive").onclick=()=>setBSw($("bActive").dataset.v!=="1");
+$("newBundle").onclick=()=>openBundleForm(null);
+$("cancelBundle").onclick=()=>{$("bundleForm").classList.add("hide");editBundle=null};
+$("bSearch").addEventListener("input",()=>renderPicker($("bSearch").value));
+function openBundleForm(b){
+  editBundle=b||null;bSel=new Map();
+  $("bundleTitle").textContent=b?"تعديل عرض":"عرض جديد";
+  $("bName").value=b?b.name:"";
+  $("bPrice").value=b?b.price:"";
+  $("bStart").value=b?toLocal(b.starts_at):"";
+  $("bEnd").value=b?toLocal(b.ends_at):"";
+  setBSw(b?b.active!==false:true);
+  if(b)for(const x of (b.items||[]))bSel.set(String(x.id),Number(x.qty)||1);
+  $("bSearch").value="";
+  renderPicker("");
+  $("delBundle").classList.toggle("hide",!b);
+  $("bundleForm").classList.remove("hide");
+  $("bundleForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderPicker(q){
+  const term=String(q||"").trim();
+  const list=PRODUCTS.filter(p=>!term||String(p.name).includes(term));
+  $("bPicker").innerHTML=list.map(p=>{
+    const on=bSel.has(String(p.id));
+    return '<div class="row" style="padding:7px 0"><div class="t"><b style="font-size:13.5px">'+esc(p.name)+'</b><small>'+f(p.price)+' ج</small></div>'+
+      (on?'<input type="number" min="1" step="1" value="'+bSel.get(String(p.id))+'" data-bqty="'+esc(p.id)+'" style="width:64px;border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center">':'')+
+      '<button class="btn '+(on?'gh':'pri')+' sm" type="button" data-btog="'+esc(p.id)+'">'+(on?'شيل':'ضيف')+'</button></div>';
+  }).join("")||'<p style="font-size:13px;color:#7d766a">مفيش صنف بالاسم ده</p>';
+  $("bPicker").querySelectorAll("[data-btog]").forEach(btn=>btn.onclick=()=>{
+    const id=btn.dataset.btog;
+    if(bSel.has(id))bSel.delete(id);else bSel.set(id,1);
+    renderPicker($("bSearch").value);recalcBundle();
+  });
+  $("bPicker").querySelectorAll("[data-bqty]").forEach(inp=>inp.oninput=()=>{
+    const v=Math.max(1,Math.floor(Number(inp.value)||1));bSel.set(inp.dataset.bqty,v);recalcBundle();
+  });
+  recalcBundle();
+}
+function recalcBundle(){
+  let orig=0;
+  for(const [id,q] of bSel){const p=PRODUCTS.find(x=>String(x.id)===id);if(p&&!p.price_after_weight)orig+=Number(p.price)*q}
+  const price=Number($("bPrice").value)||0;
+  $("bOrig").textContent=f(orig)+" ج";
+  $("bSave").textContent=f(Math.max(0,orig-price))+" ج";
+}
+$("bPrice").addEventListener("input",recalcBundle);
+$("saveBundle").onclick=async()=>{
+  const name=$("bName").value.trim(), price=Number($("bPrice").value);
+  if(name.length<2){msg("اكتب اسم العرض",false);return}
+  if(!(price>0)){msg("اكتب سعر العرض",false);return}
+  if(!bSel.size){msg("ضيف صنف واحد على الأقل",false);return}
+  const items=[...bSel].map(([id,qty])=>({id:id,qty:qty}));
+  const body={name:name,price:price,items:items,active:$("bActive").dataset.v==="1",
+    starts_at:$("bStart").value?new Date($("bStart").value).toISOString():null,
+    ends_at:$("bEnd").value?new Date($("bEnd").value).toISOString():null};
+  try{
+    if(editBundle)await api("/rest/v1/bundles?id=eq."+encodeURIComponent(editBundle.id),{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)});
+    else await api("/rest/v1/bundles",{method:"POST",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)});
+    $("bundleForm").classList.add("hide");editBundle=null;await loadBundles();msg("العرض اتحفظ",true);
+  }catch(e){msg("مش قادر أحفظ العرض: "+e.message,false)}
+};
+$("delBundle").onclick=async()=>{
+  if(!editBundle)return;
+  if(!confirm("متأكد إنك عايز تمسح عرض «"+editBundle.name+"»؟"))return;
+  try{await api("/rest/v1/bundles?id=eq."+encodeURIComponent(editBundle.id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+    $("bundleForm").classList.add("hide");editBundle=null;await loadBundles();msg("العرض اتمسح",true);
+  }catch(e){msg("مش قادر أمسح العرض: "+e.message,false)}
 };
 
 /* ---------- settings ---------- */

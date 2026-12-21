@@ -97,8 +97,30 @@
     if(img.complete&&img.naturalWidth) run(); else img.addEventListener("load",run,{once:true});
   }
   /* الإطار الجديد: عرض الكارت بالكامل.
-     - صورة طويلة (أطول من الإطار): بنملأ العرض ونقص من فوق وتحت مع توسيط المنتج.
-     - صورة عريضة (أعرض من الإطار): بتظهر كاملة بالعرض والباقي بيتغطى بصورة مموّهة. */
+     - صورة طويلة (أطول من الإطار): تملأ العرض، ونقص من فوق وتحت بعيد عن المنتج.
+     - صورة عريضة (أعرض من الإطار): تظهر كاملة بالعرض والباقي بيتغطى بصورة مموّهة. */
+  function productRows(img){
+    var W=img.naturalWidth,H=img.naturalHeight;
+    var s=Math.min(1,160/Math.max(W,H));
+    var cw=Math.max(8,Math.round(W*s)), ch=Math.max(8,Math.round(H*s));
+    var c=document.createElement("canvas");c.width=cw;c.height=ch;
+    var x=c.getContext("2d",{willReadFrequently:true});
+    try{ x.drawImage(img,0,0,cw,ch); }catch(e){ return null; }
+    var d;
+    try{ d=x.getImageData(0,0,cw,ch).data; }catch(e){ return null; }
+    var y,px,j,r,g,b,mx,mn,cnt,first=-1,last=-1;
+    for(y=0;y<ch;y++){
+      cnt=0;
+      for(px=0;px<cw;px++){
+        j=(y*cw+px)*4; r=d[j]; g=d[j+1]; b=d[j+2];
+        mx=Math.max(r,g,b); mn=Math.min(r,g,b);
+        if((mx-mn)>45 && mx<245) cnt++;      /* لون مش أبيض ومش رمادي الحيط */
+      }
+      if(cnt>cw*0.02){ if(first<0) first=y; last=y; }
+    }
+    if(first<0) return null;
+    return {y0:first/ch, y1:last/ch};
+  }
   function apply(img){
     if(!img) return;
     var W=img.naturalWidth,H=img.naturalHeight;
@@ -112,17 +134,25 @@
       return;
     }
     img.style.objectFit="cover";      /* طويلة: تملأ الكارت */
-    var b=focusBox(img);
-    var cx=b?(b.x0+b.x1)/2:0.5, cy=b?(b.y0+b.y1)/2:0.5;
-    var k=Math.max(fw/W, fh/H), rw=W*k, rh=H*k;
-    var px=(rw>fw+1)?((cx*rw-fw/2)/(rw-fw)):0.5;
-    var py=(rh>fh+1)?((cy*rh-fh/2)/(rh-fh)):0.5;
-    px=Math.min(1,Math.max(0,px)); py=Math.min(1,Math.max(0,py));
-    img.style.objectPosition=(px*100).toFixed(1)+"% "+(py*100).toFixed(1)+"%";
+    var k=Math.max(fw/W, fh/H), rh=H*k;
+    var vis=fh/rh;                    /* نسبة الطول اللي بتظهر */
+    var box=productRows(img);
+    var top;
+    if(box){
+      if((box.y1-box.y0)<=vis*0.94){  /* المنتج داخل الإطار: نوسّطه */
+        top=(box.y0+box.y1)/2 - vis/2;
+      }else{                          /* المنتج أطول: نبدأ من فوقه */
+        top=box.y0-0.01;
+      }
+    }else{
+      top=(1-vis)/2;
+    }
+    top=Math.max(0,Math.min(1-vis,top));
+    var py=(rh>fh+1)?(top*rh/(rh-fh)):0.5;
+    img.style.objectPosition="50% "+(Math.min(1,Math.max(0,py))*100).toFixed(1)+"%";
   }
   window.shawhaFit=apply;
   window.shawhaFitAll=function(root){
     (root||document).querySelectorAll(".media img.sharp").forEach(function(img){ apply(img); });
   };
-
 })();

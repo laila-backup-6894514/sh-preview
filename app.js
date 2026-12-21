@@ -50,7 +50,7 @@ async function load(){
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
     if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
     try{const bb=await b3.json();BUNDLES=(Array.isArray(bb)?bb:[]).map(b=>({id:String(b.id),name:b.name,price:Number(b.price)||0,items:(Array.isArray(b.items)?b.items:[]).map(x=>({id:String(x.id||x.product_id||""),qty:Math.max(1,Number(x.qty||x.q||1)),custom:!!x.custom,name:x.name||"",price:Number(x.price)||0,photo:x.photo||""})),active:b.active!==false,starts:b.starts_at?Date.parse(b.starts_at):null,ends:b.ends_at?Date.parse(b.ends_at):null,sort:b.sort||0}))}catch(e){BUNDLES=[]}
-    loadBCart();paintShop();buildTabs();draw();openDeepLink();
+    loadBCart();paintShop();buildTabs();draw();drawCartBar();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';
   }

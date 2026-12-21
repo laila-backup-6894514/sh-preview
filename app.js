@@ -603,3 +603,24 @@ loadCart();
 drawCartBar();
 load();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+/* ---------- عرض الصورة الأصلية بالحجم الكامل ---------- */
+function openPhoto(src){
+  if(!src) return;
+  var pv=document.createElement("div");
+  pv.className="pv";
+  var im=document.createElement("img"); im.src=src; im.alt="";
+  var x=document.createElement("button"); x.className="pvx"; x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","قفل");
+  pv.appendChild(im); pv.appendChild(x);
+  function close(){ if(pv.parentNode) pv.parentNode.removeChild(pv); document.removeEventListener("keydown",onKey); }
+  function onKey(e){ if(e.key==="Escape") close(); }
+  pv.addEventListener("click",function(e){ if(e.target===pv||e.target===x) close(); });
+  document.addEventListener("keydown",onKey);
+  document.body.appendChild(pv);
+}
+document.addEventListener("click",function(e){
+  var im=e.target.closest?e.target.closest(".media img"):null;
+  if(!im) return;
+  e.preventDefault(); e.stopPropagation();
+  openPhoto(im.getAttribute("src"));
+},true);

@@ -162,21 +162,28 @@ function drawBundles(){
   if(!show){wrap.querySelector("#bundles").innerHTML="";return}
   wrap.querySelector("#bundles").innerHTML=list.map(b=>{
     const all=b.items;
-    const shown=all.length>4?all.slice(0,3):all.slice(0,4);
-    const photos=shown.map(x=>{
+    const withPic=all.filter(x=>{
       const it=isCustom(x)?{name:x.name,photo:x.photo}:itemById(x.id);
       const p=(it&&it.photo)||"";
-      const ok=/^https:\/\/vpafkqvtnjcnawfoervl\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(p)||/^(img\/)?[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(p);
-      return '<div class="bph">'+(ok?'<img src="'+esc(p)+'" alt="'+esc(bItemName(x))+'" loading="lazy" decoding="async">':'<span>'+BOXICON+'</span>')+'</div>';
+      return /^https:\/\/vpafkqvtnjcnawfoervl\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(p)||/^(img\/)?[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(p);
+    });
+    const shown=withPic.slice(0,4);
+    const hidden=all.length-shown.length;
+    let photos=shown.map((x,i)=>{
+      const it=isCustom(x)?{name:x.name,photo:x.photo}:itemById(x.id);
+      const last=(i===shown.length-1)&&hidden>0;
+      return '<div class="bph">'+(last?'<span class="bmore">+'+f(hidden)+'</span>':'')+
+        '<img src="'+esc(it.photo)+'" alt="'+esc(bItemName(x))+'" loading="lazy" decoding="async">'+
+        (last?'<span class="bscrim"></span>':'')+'</div>';
     }).join("");
-    const more=all.length>4?'<div class="bph more">+'+f(all.length-3)+'</div>':"";
+    if(!shown.length)photos='<div class="bph bnoimg">'+BOXICON+'<span>'+f(all.length)+' أصناف</span></div>';
     const orig=bundleOrig(b),save=bundleSavings(b);
     const pct=orig>0?Math.round((orig-b.price)/orig*100):0;
     return '<article class="bcard" data-bopen="'+esc(b.id)+'">'+
       (pct>0?'<span class="bbadge">خصم '+f(pct)+'٪</span>':'')+
       '<h4 class="bname">'+esc(b.name)+'</h4>'+
       '<div class="bcount">'+f(bItemsCount(b))+' أصناف</div>'+
-      '<div class="bphotos">'+photos+more+'</div>'+
+      '<div class="bphotos">'+photos+'</div>'+
       '<div class="bprice"><b>'+money(b.price)+'</b>'+(orig>b.price?'<s>'+money(orig)+'</s>':'')+(save>0?'<span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
       '<button type="button" class="btn pri badd" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button>'+
       '</article>';

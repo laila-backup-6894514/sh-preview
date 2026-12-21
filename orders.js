@@ -27,12 +27,12 @@ async function load(){
     $("hint").textContent="مش قادر أجيب الطلبات: "+e.message;
   }
 }
-function ref(o){return String(o.id).replace(/-/g,"").slice(0,6).toUpperCase()}
+function ref(o){return o.order_no!=null?String(o.order_no):"—"}
 function render(rows){
   const box=$("list");
   if(!rows.length){box.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return}
   box.innerHTML=rows.map(o=>{
-    const when=new Date(o.created_at).toLocaleString("ar-EG",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    const when=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"}).format(new Date(o.created_at));
     const st=o.status==="done"?"done":"new";
     const items=(o.items||[]).map(x=>'<div class="line">• '+esc(x.name)+' × '+f(x.qty)+' = '+money(x.line)+'</div>').join("");
     const ph=String(o.phone||"").replace(/\D/g,"");

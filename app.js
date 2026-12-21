@@ -158,7 +158,8 @@ function drawBundles(){
     return '<article class="bcard"><div class="bphotos">'+photos+'</div>'+
       '<div class="bbody"><h4>'+esc(b.name)+'</h4>'+
       '<div class="bitems">'+esc(b.items.map(x=>{const it=itemById(x.id);return (it?it.name:"")+' × '+f(x.qty)}).join(" • "))+'</div>'+
-      '<div class="bprice"><b>'+money(b.price)+'</b>'+(save>0?'<s>'+money(bundleOrig(b))+'</s><span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
+      '<div class="bprice"><b>'+money(b.price)+'</b>'+(save>0?'<span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
+      (save>0?'<div class="bwas">بدل <s>'+money(bundleOrig(b))+'</s></div>':'')+
       '<button type="button" class="btn pri badd" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button></div></article>';
   }).join("");
 }

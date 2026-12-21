@@ -54,7 +54,7 @@ async function load(){
     ]);
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
     if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
-    try{const bb=await b3.json();BUNDLES=(Array.isArray(bb)?bb:[]).map(b=>({id:String(b.id),name:b.name,price:Number(b.price)||0,items:(Array.isArray(b.items)?b.items:[]).map(x=>({id:String(x.id||x.product_id||""),qty:Math.max(1,Number(x.qty||x.q||1))})),active:b.active!==false,starts:b.starts_at?Date.parse(b.starts_at):null,ends:b.ends_at?Date.parse(b.ends_at):null,sort:b.sort||0}))}catch(e){BUNDLES=[]}
+    try{const bb=await b3.json();BUNDLES=(Array.isArray(bb)?bb:[]).map(b=>({id:String(b.id),name:b.name,price:Number(b.price)||0,items:(Array.isArray(b.items)?b.items:[]).map(x=>({id:String(x.id||x.product_id||""),qty:Math.max(1,Number(x.qty||x.q||1)),custom:!!x.custom,name:x.name||"",price:Number(x.price)||0,photo:x.photo||""})),active:b.active!==false,starts:b.starts_at?Date.parse(b.starts_at):null,ends:b.ends_at?Date.parse(b.ends_at):null,sort:b.sort||0}))}catch(e){BUNDLES=[]}
     loadBCart();paintShop();buildTabs();draw();openDeepLink();
   }catch(e){
     $("list").innerHTML='<div class="none"><b>!</b>تعذر تحميل الأصناف دلوقتي.<br>جرّب تعمل تحديث للصفحة أو كلمنا واتساب.</div>';
@@ -132,11 +132,19 @@ function thumb(it){
 /* ---------- bundles (عروض مجمّعة) ---------- */
 function bundleLive(b){const n=Date.now();return b.active&&(!b.starts||b.starts<=n)&&(!b.ends||b.ends>=n)}
 function bundleItems(b){return b.items.map(x=>({it:itemById(x.id),qty:x.qty})).filter(x=>x.it&&bundleLive({active:true,starts:null,ends:null}))}
+function isCustom(x){return !!(x&&x.custom)}
+function bItemName(x){if(isCustom(x))return x.name||"صنف";const it=itemById(x.id);return it?it.name:""}
+function bItemPrice(x){if(isCustom(x))return Number(x.price)||0;const it=itemById(x.id);return it&&!isPaw(it)?it.price:0}
+function bItemPhoto(x){if(isCustom(x))return x.photo||"";const it=itemById(x.id);return it?it.photo:""}
 function bundleOk(b){
   if(!bundleLive(b)||!b.items.length)return false;
-  return b.items.every(x=>{const it=itemById(x.id);return it&&x.qty>0});
+  return b.items.every(x=>{
+    if(x.qty<=0)return false;
+    if(isCustom(x))return !!(x.name&&Number(x.price)>0);
+    const it=itemById(x.id);return !!it;
+  });
 }
-function bundleOrig(b){return Math.round(b.items.reduce((a,x)=>{const it=itemById(x.id);return a+(it&&!isPaw(it)?it.price*x.qty:0)},0)*100)/100}
+function bundleOrig(b){return Math.round(b.items.reduce((a,x)=>a+bItemPrice(x)*x.qty,0)*100)/100}
 function bundleSavings(b){return Math.max(0,Math.round((bundleOrig(b)-b.price)*100)/100)}
 function bItemsCount(b){return b.items.reduce((a,x)=>a+x.qty,0)}
 function bundleCartRows(){const out=[];for(const [id,q] of bcart){const b=BUNDLES.find(x=>x.id===id);if(b&&bundleOk(b))out.push({b,q})}return out}
@@ -153,11 +161,12 @@ function drawBundles(){
   wrap.classList.toggle("hide",!show);
   if(!show){wrap.querySelector("#bundles").innerHTML="";return}
   wrap.querySelector("#bundles").innerHTML=list.map(b=>{
-    const photos=b.items.slice(0,4).map(x=>{const it=itemById(x.id);return '<div class="bph">'+thumb(it)+'</div>'}).join("");
+    const photos=b.items.slice(0,4).map(x=>{const it=isCustom(x)?{name:x.name,photo:x.photo}:itemById(x.id);return '<div class="bph">'+thumb(it)+'</div>'}).join("");
     const save=bundleSavings(b);
-    return '<article class="bcard"><div class="bphotos">'+photos+'</div>'+
+    const pct=bundleOrig(b)>0?Math.round((bundleOrig(b)-b.price)/bundleOrig(b)*100):0;
+    return '<article class="bcard"><span class="bbadge">خصم '+f(pct)+'٪</span><div class="bphotos">'+photos+'</div>'+
       '<div class="bbody"><h4>'+esc(b.name)+'</h4>'+
-      '<div class="bitems">'+esc(b.items.map(x=>{const it=itemById(x.id);return (it?it.name:"")+' × '+f(x.qty)}).join(" • "))+'</div>'+
+      '<div class="bitems">'+esc(b.items.map(x=>bItemName(x)+' × '+f(x.qty)).join(" • "))+'</div>'+
       '<div class="bprice"><b>'+money(b.price)+'</b>'+(save>0?'<span class="bsave">توفير '+money(save)+'</span>':'')+'</div>'+
       (save>0?'<div class="bwas">بدل <s>'+money(bundleOrig(b))+'</s></div>':'')+
       '<button type="button" class="btn pri badd" data-badd="'+esc(b.id)+'">ضيف العرض للسلة</button></div></article>';
@@ -408,7 +417,7 @@ function openCart(){
   if(!rows.length&&!brows.length){closeSheet();return}
   let h='<div><h4>سلة الطلب</h4>';
   h+=brows.map(({b,q})=>'<div class="ln"><div class="t">عرض: '+esc(b.name)+'<small>'+f(bItemsCount(b))+' أصناف = '+money(b.price*q)+'</small>'+
-    '<small style="display:block;color:#7d766a;font-size:11.5px;margin-top:2px">'+esc(b.items.map(x=>{const it=itemById(x.id);return (it?it.name:"")+' × '+f(x.qty)}).join(" • "))+'</small></div>'+
+    '<small style="display:block;color:#7d766a;font-size:11.5px;margin-top:2px">'+esc(b.items.map(x=>bItemName(x)+' × '+f(x.qty)).join(" • "))+'</small></div>'+
     '<div class="qty"><button type="button" data-bdec="'+esc(b.id)+'">−</button><b>'+f(q)+'</b><button type="button" data-binc="'+esc(b.id)+'">+</button></div>'+
     '<button type="button" class="x" data-bdel="'+esc(b.id)+'">×</button></div>').join("");
   h+=rows.map(({it,q,lt})=>{

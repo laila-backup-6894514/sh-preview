@@ -10,6 +10,8 @@
 <style>
 :root{--ink:#1b1a20;--red:#b7202b;--red-d:#7d1219;--amber:#f4a623;--cream:#fdf7ee;--card:#fff;--line:#e8dfd0;--mut:#7d766a;--ok:#1e8e5a;--er:#c0392b}
 *{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+img{max-width:100%}
 body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;background:#f6efe4;color:var(--ink);line-height:1.5}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px 60px}
 header{background:linear-gradient(160deg,#b7202b,#7d1219);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
@@ -60,6 +62,11 @@ header a,header button{color:#fff;background:#ffffff22;border:0;border-radius:10
 .ph{display:flex;gap:8px;align-items:center;margin:6px 0}
 .ph input{flex:1}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}.wrap{padding:0 10px}header{padding:12px}.tabs{padding:8px 0 2px}.card{padding:12px}}
+.row{flex-wrap:nowrap}
+.row .t{min-width:0}
+#bPicker{max-width:100%;overflow:auto}
+input,select,textarea{max-width:100%}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 a{color:var(--red)}
 </style></head>
@@ -118,8 +125,8 @@ a{color:var(--red)}
           <div class="fld"><label for="fCartonPrice">سعر الكرتونة (اختياري)</label><input id="fCartonPrice" type="number" inputmode="decimal" min="0" step="0.25" placeholder="سيبها فاضية لو مفيش كرتونة"><div class="hint">لو كتبت العدد والسعر، النظام يحسب سعر القطعة لوحده (ولو سبت سعر القطعة فاضي).</div></div>
         </div>
         <div class="fld"><label for="fOld">السعر قبل الخصم (اختياري)</label><input id="fOld" type="number" inputmode="decimal" min="0" step="0.25" placeholder="سيبها فاضية لو مفيش خصم"><div class="hint">لو كتبت رقم أكبر من السعر، الصنف هيظهر أوتوماتيك في قسم «عروض» بشارة خصم.</div></div>
-        <div class="fld"><label for="fStart">العرض يبدأ (اختياري)</label><input id="fStart" type="datetime-local"><div class="hint">سيبها فاضية لو العرض شغال من دلوقتي.</div></div>
-        <div class="fld"><label for="fEnd">العرض ينتهي (اختياري)</label><input id="fEnd" type="datetime-local"><div class="hint">لما الوقت يخلص، السعر القديم بيرجع لوحده والصنف بيخرج من «عروض».</div></div>
+        <div class="fld"><label for="fStart">العرض يبدأ (اختياري)</label><input id="fStart" type="datetime-local" dir="ltr" lang="ar-EG"><div class="hint">سيبها فاضية لو العرض شغال من دلوقتي. التاريخ بالصيغة يوم/شهر/سنة.</div></div>
+        <div class="fld"><label for="fEnd">العرض ينتهي (اختياري)</label><input id="fEnd" type="datetime-local" dir="ltr" lang="ar-EG"><div class="hint">لما الوقت يخلص، السعر القديم بيرجع لوحده والصنف بيخرج من «عروض». التاريخ بالصيغة يوم/شهر/سنة.</div></div>
         <div class="fld"><label for="fNote">ملاحظة تظهر للزبون (اختياري)</label><input id="fNote" type="text" placeholder="مثال: كيس ١ كيلو"></div>
         <div class="fld"><label for="fPhoto">صورة الصنف (اختياري)</label><input id="fPhoto" type="file" accept="image/*"><div class="hint">الصورة بتتصغر أوتوماتيك قبل الرفع.</div><div id="photoPrev" style="margin-top:8px"></div></div>
         <div class="grid2">
@@ -148,8 +155,8 @@ a{color:var(--red)}
         <div class="fld"><label for="bName">اسم العرض</label><input id="bName" type="text" placeholder="مثال: باقة العزومة"></div>
         <div class="fld"><label for="bPrice">سعر العرض كله (ج)</label><input id="bPrice" type="number" inputmode="decimal" min="1" step="0.25" placeholder="مثال: 400"></div>
         <div class="grid2">
-          <div class="fld"><label for="bStart">العرض يبدأ (اختياري)</label><input id="bStart" type="datetime-local"></div>
-          <div class="fld"><label for="bEnd">العرض ينتهي (اختياري)</label><input id="bEnd" type="datetime-local"></div>
+          <div class="fld"><label for="bStart">العرض يبدأ (اختياري)</label><input id="bStart" type="datetime-local" dir="ltr" lang="ar-EG"><div class="hint">التاريخ بالصيغة يوم/شهر/سنة.</div></div>
+          <div class="fld"><label for="bEnd">العرض ينتهي (اختياري)</label><input id="bEnd" type="datetime-local" dir="ltr" lang="ar-EG"><div class="hint">التاريخ بالصيغة يوم/شهر/سنة.</div></div>
         </div>
         <div class="fld"><label>ظاهر في الموقع؟</label><div class="sw"><button type="button" id="bActive" class="on"></button><span id="bActiveL">ظاهر</span></div></div>
         <div class="fld"><label>أصناف العرض</label>
@@ -234,5 +241,5 @@ a{color:var(--red)}
 </div>
 <footer>شوحها متطلبهاش — صفحة الإدارة</footer>
 <script src="auth.js?v=4"></script>
-<script src="admin.js?v=10"></script>
+<script src="admin.js?v=11"></script>
 </body></html>

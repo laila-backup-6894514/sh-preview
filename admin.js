@@ -86,6 +86,7 @@ function openForm(p){
     $("fCartonGramsWrap").style.display=(u==="kg")?"":"none";
     const pw=document.getElementById("pawNote"); if(pw)pw.style.display=(u==="paw")?"":"none";
     const fPrice=document.getElementById("fPrice"); if(fPrice)fPrice.closest(".fld").style.opacity=(u==="paw")?"0.65":"";
+    const cp=document.getElementById("fCartonPrice"); if(cp){const w=cp.closest(".fld"); if(w)w.style.display=(u==="paw")?"none":"";}
   };
   syncCartonFields();
   $("fCartonPrice").value=p&&p.carton_price?p.carton_price:"";
@@ -423,5 +424,5 @@ document.addEventListener("click",e=>{
   box.dataset.v=b.dataset.u;
   box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
   const qw=document.getElementById("fCartonQtyWrap"),gw=document.getElementById("fCartonGramsWrap");
-  if(qw&&gw){const u=b.dataset.u;qw.style.display=(u==="piece")?"":"none";gw.style.display=(u==="kg")?"":"none";const pw=document.getElementById("pawNote");if(pw)pw.style.display=(u==="paw")?"":"none";const fp=document.getElementById("fPrice");if(fp)fp.closest(".fld").style.opacity=(u==="paw")?"0.65":"";}
+  if(qw&&gw){const u=b.dataset.u;qw.style.display=(u==="piece")?"":"none";gw.style.display=(u==="kg")?"":"none";const pw=document.getElementById("pawNote");if(pw)pw.style.display=(u==="paw")?"":"none";const fp=document.getElementById("fPrice");if(fp)fp.closest(".fld").style.opacity=(u==="paw")?"0.65":"";const cp2=document.getElementById("fCartonPrice");if(cp2){const w2=cp2.closest(".fld");if(w2)w2.style.display=(u==="paw")?"none":"";}}
 });

@@ -58,11 +58,11 @@
       }
       if(sum>=total*0.70){ rad=rr; break; }
     }
-    var bw=Math.max(rad*2, Math.min(cw,ch)*0.45);
+    var bw=Math.min(Math.max(rad*2, Math.min(cw,ch)*0.35), Math.min(cw,ch)*0.72);
     var bh=bw;
     var bx=cx-bw/2, by=cy-bh/2;
     /* هامش 12% */
-    var pad=bw*0.12; bx-=pad; by-=pad; bw+=pad*2; bh+=pad*2;
+    var pad=bw*0.06; bx-=pad; by-=pad; bw+=pad*2; bh+=pad*2;
     /* قص على حدود الصورة */
     if(bx<0){bw+=bx;bx=0}
     if(by<0){bh+=by;by=0}
@@ -88,7 +88,8 @@
       if(bw<2||bh<2) return;
       var k=Math.min(elW*(1-2*margin)/bw, elH*(1-2*margin)/bh);
       if(!isFinite(k)||k<=0) return;
-      k=Math.min(k,2.2);                     /* مانمنعش التكبير المفرط */
+      if(k<1) k=1;
+      k=Math.min(k,2.6);
       var cx=bx+bw/2, cy=by+bh/2;
       var dx=-(cx-elW/2)*k, dy=-(cy-elH/2)*k;
       img.style.transform="translate("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px) scale("+k.toFixed(3)+")";

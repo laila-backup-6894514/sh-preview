@@ -252,6 +252,7 @@ function draw(){
       '<button type="button" class="sh" data-share="'+esc(it.id)+'" aria-label="شارك الصنف">'+WAICON+'<span>مشاركة</span></button></div></div></article>';
   }).join(""):(ITEMS.length===0?'<div class="none"><b>🛒</b>المحل لسه بيجهّز أصنافه<br>كلمنا واتساب ونقولك المتاح</div>':'<div class="none"><b>⌕</b>مفيش صنف بالاسم ده<br>جرّب اسم تاني أو كلمنا واتساب</div>');
   drawOffers();drawBundles();
+  if(window.shawhaFitAll) window.shawhaFitAll();
 }
 function drawOffers(){
   const offs=ITEMS.filter(i=>i.old_price>0);

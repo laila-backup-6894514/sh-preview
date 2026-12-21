@@ -11,29 +11,23 @@ h2{font-size:15px;margin:18px 0 8px;color:#7d1219}
 .cap{font-size:12px;color:#7d766a;margin-bottom:6px}
 .media{position:relative;width:100%;aspect-ratio:4/3;background:linear-gradient(160deg,#fdeceb,#f9e2e1);display:grid;place-items:center;overflow:hidden;border-radius:12px}
 .media.old img{width:100%;height:100%;object-fit:cover;display:block}
-.media.new img{width:100%;height:100%;object-fit:contain;display:block;padding:6px;background:#fff}
+.media.new img{width:100%;height:100%;object-fit:contain;display:block;background:#fff;transform-origin:50% 50%;will-change:transform}
 </style></head><body>
-<h2>قبل: نفس الصور زي ما بتظهر دلوقتي (قص من الإطار)</h2>
+<h2>قبل — زي ما الكارت بيقص الصورة دلوقتي (object-fit: cover)</h2>
 <div class="grid" id="old"></div>
-<h2>بعد: نفس الصور بعد المعالجة الجديدة (كل المنتج ظاهر + توسيط + إطار ثابت)</h2>
+<h2>بعد — كل المنتج ظاهر + توسيط + نفس إطار الكارت (وقت العرض، الصورة الأصلية زي ما هي)</h2>
 <div class="grid" id="new"></div>
-<script src="photo.js?v=1"></script>
+<script src="frame.js?v=1"></script>
 <script>
 const files=["t1.jpg","t2.jpg","t3.jpg"];
-(async function(){
-  for(const f of files){
-    const o=document.createElement("div");o.className="card";
-    o.innerHTML='<div class="cap">'+f+'</div><div class="media old"><img src="'+f+'"></div>';
-    document.getElementById("old").appendChild(o);
-  }
-  for(const f of files){
-    const n=document.createElement("div");n.className="card";
-    n.innerHTML='<div class="cap">'+f+'</div><div class="media new"><img src="'+f+'"></div>';
-    document.getElementById("new").appendChild(n);
-    const resp=await fetch(f); const blob=await resp.blob();
-    const out=await window.shawhaPrepPhoto(blob);
-    const url=URL.createObjectURL(out);
-    n.querySelector("img").src=url;
-  }
-})();
+for(const f of files){
+  const o=document.createElement("div");o.className="card";
+  o.innerHTML='<div class="cap">'+f+'</div><div class="media old"><img src="'+f+'"></div>';
+  document.getElementById("old").appendChild(o);
+  const n=document.createElement("div");n.className="card";
+  n.innerHTML='<div class="cap">'+f+'</div><div class="media new"><img src="'+f+'"></div>';
+  document.getElementById("new").appendChild(n);
+  const img=n.querySelector("img"), fr=n.querySelector(".media");
+  window.shawhaFit(img,fr);
+}
 </script></body></html>

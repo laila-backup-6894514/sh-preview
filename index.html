@@ -78,7 +78,7 @@ main{padding:6px 14px calc(108px + env(safe-area-inset-bottom))}
 .item{display:block;background:var(--card);border-radius:18px;padding:0;margin:12px 0;box-shadow:0 3px 16px #7d121914;border:1px solid #00000008;scroll-margin-top:160px;overflow:hidden}
 .item.hl{border-color:var(--amber);box-shadow:0 0 0 3px #f4a62355,0 6px 20px #7d121926}
 .media{position:relative;width:100%;aspect-ratio:4/3;background:linear-gradient(160deg,#fdeceb,#f9e2e1);display:grid;place-items:center;overflow:hidden}
-.media img{width:100%;height:100%;object-fit:contain;display:block;padding:6px;background:#fff}
+.media img{width:100%;height:100%;object-fit:contain;display:block;background:#fff;transform-origin:50% 50%;will-change:transform}
 .media .ph{display:grid;place-items:center;gap:6px;color:#b7202b66}
 .media .ph svg{width:54px;height:54px}
 .media .ph span{font-size:13px;font-weight:800;color:#b7202b88}
@@ -183,7 +183,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .brow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .brow:last-child{border-bottom:0}
 .bthumb{width:54px;height:54px;border-radius:11px;overflow:hidden;background:#fdeceb;display:grid;place-items:center;color:#b7202b66;flex:none}
-.bthumb img{width:100%;height:100%;object-fit:contain;background:#fff;padding:2px}
+.bthumb img{width:100%;height:100%;object-fit:contain;background:#fff}
 .bthumb svg{width:20px;height:20px}
 .bt{flex:1;min-width:0;font-size:14px;font-weight:700}
 .bt small{display:block;color:var(--mut);font-size:12.5px;font-weight:600;margin-top:2px}
@@ -246,6 +246,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 <div class="sheet" id="sheet"></div>
 <div class="pick" id="pick"></div>
 <div class="toast" id="toast"></div>
+<script src="frame.js?v=1"></script>
 <script src="app.js?v=41"></script>
 
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>

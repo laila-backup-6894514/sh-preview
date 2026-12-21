@@ -570,5 +570,6 @@ function openDeepLink(){
 
 /* ---------- boot ---------- */
 loadCart();
+drawCartBar();
 load();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

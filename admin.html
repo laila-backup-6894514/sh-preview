@@ -153,7 +153,18 @@ a{color:var(--red)}
         </div>
         <div class="fld"><label>ظاهر في الموقع؟</label><div class="sw"><button type="button" id="bActive" class="on"></button><span id="bActiveL">ظاهر</span></div></div>
         <div class="fld"><label>أصناف العرض</label>
-          <input id="bSearch" type="search" placeholder="دور على صنف بالاسم">
+          <div id="bCustomList"></div>
+          <button class="btn gh sm" id="addCustom" type="button" style="margin:6px 0">+ صنف جديد في العرض</button>
+          <div class="card hide" id="customForm" style="background:#fbf6ee;margin:6px 0">
+            <div class="fld"><label for="cName">اسم الصنف</label><input id="cName" type="text" placeholder="مثال: صينية كفتة جاهزة"></div>
+            <div class="grid2">
+              <div class="fld"><label for="cPrice">السعر الأصلي (ج)</label><input id="cPrice" type="number" inputmode="decimal" min="1" step="0.25" placeholder="0"></div>
+              <div class="fld"><label for="cQty">الكمية</label><input id="cQty" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+            </div>
+            <div class="fld"><label for="cPhoto">صورة الصنف (اختياري)</label><input id="cPhoto" type="file" accept="image/*"><div id="cPhotoPrev" style="margin-top:6px"></div></div>
+            <div style="display:flex;gap:8px"><button class="btn pri sm" id="saveCustom" type="button">ضيف الصنف للعرض</button><button class="btn gh sm" id="cancelCustom" type="button">إلغاء</button></div>
+          </div>
+          <input id="bSearch" type="search" placeholder="أو دور على صنف من الكتالوج">
           <div id="bPicker" style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px;margin-top:6px"></div>
         </div>
         <div class="card" style="background:#fbf6ee;margin:8px 0">
@@ -223,5 +234,5 @@ a{color:var(--red)}
 </div>
 <footer>شوحها متطلبهاش — صفحة الإدارة</footer>
 <script src="auth.js?v=4"></script>
-<script src="admin.js?v=9"></script>
+<script src="admin.js?v=10"></script>
 </body></html>

@@ -448,9 +448,9 @@ function showSuccess(id,body,orderNo){
     (body.mode==="delivery"?"توصيل: "+body.address:"استلام من المحل")+
     (body.note?"\nملاحظات: "+body.note:"")+"\n"+itemsTxt+"\nالإجمالي: "+money(body.total);
   const phone=(SHOP.phones&&SHOP.phones[0])||"01064645164";
-  sheet.innerHTML='<div class="ok"><div class="tick">✓</div><h3>تم استلام طلبك</h3>'+
+  sheet.innerHTML='<div class="ok"><div class="tick">✓</div><h3>طلبك وصل</h3>'+
     '<p>رقم الطلب بتاعك</p><div class="ref">'+esc(ref)+'</div>'+
-    '<p>هنكلمك على '+esc(body.phone)+' نأكد الطلب'+(body.mode==="delivery"?" والميعاد والسعر":" وميعاد الاستلام")+'.</p>'+
+    '<p>هنكلمك نأكد'+(body.mode==="delivery"?" الطلب والميعاد والسعر":" الطلب وميعاد الاستلام")+' على '+esc(body.phone)+'.</p>'+
     '<p style="font-size:13px;color:#7d766a">'+(body.mode==="delivery"?esc(SHOP.delivery_note||""):"الاستلام من المحل: "+esc(SHOP.address||""))+'</p>'+
     '<a class="btn pri" style="display:block;text-decoration:none;text-align:center" href="https://wa.me/'+waNum(phone)+'?text='+encodeURIComponent(waText)+'" target="_blank" rel="noopener noreferrer">ابعت نفس الطلب واتساب كمان</a>'+
     '<button type="button" class="btn gh" id="okClose">تمام، رجّعني للأصناف</button></div>';

@@ -9,20 +9,27 @@ function setSess(s){try{localStorage.setItem(SKEY,JSON.stringify(s))}catch(e){}}
 function clearSess(){try{localStorage.removeItem(SKEY)}catch(e){}}
 
 async function signIn(password){
-  const r=await fetch(SB+"/auth/v1/token?grant_type=password",{
-    method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},
-    body:JSON.stringify({email:ADMIN_EMAIL,password:password})});
-  const d=await r.json().catch(()=>({}));
+  var r,d;
+  try{
+    r=await fetch(SB+"/functions/v1/login",{
+      method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({password:password,ua:(navigator.userAgent||"").slice(0,120)})});
+    d=await r.json().catch(function(){return {}});
+  }catch(e){ return {ok:false,msg:"مفيش اتصال بالإنترنت. جرّب تاني."}; }
+  if(r.status===429){
+    var mins=Number(d.retry_after||15)||15;
+    return {ok:false,msg:"محاولات دخول كتير غلط. استنى "+mins+" دقيقة وجرّب تاني."};
+  }
   if(!r.ok){
-    const raw=String(d.error_description||d.msg||d.error||"").toLowerCase();
-    let m="كلمة السر غلط";
-    if(raw.includes("invalid login"))m="كلمة السر غلط. اتأكد منها وجرّب تاني.";
-    else if(raw.includes("email not confirmed"))m="الحساب محتاج تأكيد من الإدارة.";
-    else if(raw.includes("too many")||raw.includes("rate limit"))m="محاولات كتير. استنى شوية وجرّب تاني.";
-    else if(raw.includes("network")||raw.includes("failed"))m="مفيش اتصال بالإنترنت. جرّب تاني.";
+    var raw=String(d.error_description||d.msg||d.error||"").toLowerCase();
+    var m="كلمة السر غلط";
+    if(raw.indexOf("too many")>-1||raw.indexOf("rate limit")>-1)m="محاولات كتير. استنى شوية وجرّب تاني.";
+    else m="كلمة السر غلط. اتأكد منها وجرّب تاني.";
     return {ok:false,msg:m};
   }
-  setSess({at:d.access_token,rt:d.refresh_token,exp:Date.now()+(Number(d.expires_in||3600)-60)*1000});
+  var t=d.session||d;
+  if(!t||!t.access_token)return {ok:false,msg:"حصلت مشكلة في الدخول. جرّب تاني."};
+  setSess({at:t.access_token,rt:t.refresh_token,exp:Date.now()+(Number(t.expires_in||3600)-60)*1000});
   return {ok:true};
 }
 
@@ -63,9 +70,17 @@ async function api(path,opts){
     try{const d=await r.json();msg=d.message||d.error_description||d.hint||msg}catch(e){}
     throw new Error(msg);
   }
-  if(r.status===204)return null;
+  if(r.status===204){purgeCache(opts.method);return null}
   const txt=await r.text();
+  purgeCache(opts.method);
   return txt?JSON.parse(txt):null;
+}
+
+function purgeCache(method){
+  try{
+    if(!method||String(method).toUpperCase()==="GET")return;
+    fetch("/api/purge?key=f02edfadf4520861837131178c7edbbd408e&t="+Date.now(),{cache:"no-store"}).catch(()=>{});
+  }catch(e){}
 }
 
 async function changePassword(current,next){

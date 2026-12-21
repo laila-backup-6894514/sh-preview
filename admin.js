@@ -23,7 +23,7 @@ function msg(text,ok){
 function showLogin(){$("loginBox").classList.remove("hide");$("app").classList.add("hide")}
 function showApp(){
   $("loginBox").classList.add("hide");$("app").classList.remove("hide");
-  loadProducts();loadSettings();loadBundles();
+  loadProducts();loadSettings();loadBundles();pushInit();loadLoginLog();
 }
 $("loginBtn").onclick=async()=>{
   const pw=$("pw").value;
@@ -426,3 +426,86 @@ document.addEventListener("click",e=>{
   const qw=document.getElementById("fCartonQtyWrap"),gw=document.getElementById("fCartonGramsWrap");
   if(qw&&gw){const u=b.dataset.u;qw.style.display=(u==="piece")?"":"none";gw.style.display=(u==="kg")?"":"none";const pw=document.getElementById("pawNote");if(pw)pw.style.display=(u==="paw")?"":"none";const fp=document.getElementById("fPrice");if(fp)fp.closest(".fld").style.opacity=(u==="paw")?"0.65":"";const cp2=document.getElementById("fCartonPrice");if(cp2){const w2=cp2.closest(".fld");if(w2)w2.style.display=(u==="paw")?"none":"";}}
 });
+
+/* ---------- إشعارات الطلبات على الموبايل (Web Push) ---------- */
+var VAPID_PUB="BLrhQ9dSXMC6XxeOCk73Uw8QnCiNN1i_u8-6iLTiLcQZqC88WHEBgpV7MspRlC2gzBmpW3lXu1dLumsp08oC5eM";
+function b64ToU8(s){
+  var pad="=".repeat((4-(s.length%4))%4);
+  var b=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/"));
+  var u=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return u;
+}
+function pushSupported(){return ("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window)}
+function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+function isStandalone(){return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}
+async function pushSave(sub){
+  var j=sub.toJSON();
+  await api("/rest/v1/push_subs",{method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
+    body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,120)})});
+}
+async function pushDrop(endpoint){
+  try{ await api("/rest/v1/push_subs?endpoint=eq."+encodeURIComponent(endpoint),{method:"DELETE",headers:{"Prefer":"return=minimal"}}); }catch(e){}
+}
+async function pushInit(){
+  var box=document.getElementById("pushBox"); if(!box) return;
+  box.style.display="block";
+  var msg=document.getElementById("pushMsg"), btn=document.getElementById("pushBtn");
+  var iosHint="على الآيفون: لازم تضيف الموقع للشاشة الرئيسية الأول (زرار المشاركة ← إضافة إلى الشاشة الرئيسية)، وتفتحه من الأيقونة، وبعدها تشغّل الإشعارات من هنا.";
+  if(!pushSupported()){
+    msg.textContent = (isIOS()&&!isStandalone()) ? iosHint : "المتصفح اللي بتستخدمه مش بيدعم الإشعارات. جرّب كروم أو سفاري.";
+    btn.style.display="none"; return;
+  }
+  if(isIOS()&&!isStandalone()){ msg.textContent=iosHint; }
+  var reg=null;
+  try{ reg=await navigator.serviceWorker.ready; }catch(e){}
+  var sub=null;
+  try{ sub = reg ? await reg.pushManager.getSubscription() : null; }catch(e){}
+  function paint(on){
+    btn.dataset.on = on ? "1" : "0";
+    btn.textContent = on ? "إيقاف الإشعارات" : "تشغيل الإشعارات";
+    if(on){ msg.textContent="الإشعارات شغالة ✓ هنبعتلك تنبيه أول ما يجي طلب."; }
+  }
+  paint(!!sub);
+  btn.onclick=async function(){
+    btn.disabled=true;
+    try{
+      if(btn.dataset.on==="1"){
+        var s2 = await reg.pushManager.getSubscription();
+        if(s2){ await pushDrop(s2.endpoint); await s2.unsubscribe(); }
+        paint(false); msg.textContent="الإشعارات اتوقفت.";
+      }else{
+        if(!reg){ msg.textContent="الموقع لسه بيجهز، جرّب تاني بعد ثانية."; btn.disabled=false; return; }
+        var perm=await Notification.requestPermission();
+        if(perm!=="granted"){
+          msg.textContent = perm==="denied"
+            ? "المتصفح أو الموبايل مانع الإشعارات. افتح إعدادات الموقع في المتصفح واسمح بالإشعارات، وبعدها جرّب تاني."
+            : "لازم توافق على الإشعارات عشان توصلك.";
+          btn.disabled=false; return;
+        }
+        var ns=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUB)});
+        await pushSave(ns);
+        paint(true);
+      }
+    }catch(e){
+      msg.textContent="مش قادر أشغّل الإشعارات دلوقتي: "+(e&&e.message?e.message:"خطأ");
+    }
+    btn.disabled=false;
+  };
+}
+
+/* ---------- محاولات الدخول الفاشلة ---------- */
+async function loadLoginLog(){
+  var box=document.getElementById("loginLog"); if(!box) return;
+  try{
+    var rows=await api("/rest/v1/admin_login_log?select=ts&ok=eq.false&order=ts.desc&limit=50");
+    if(!rows||!rows.length){box.style.display="none";return}
+    var day=Date.now()-864e5, n=0;
+    for(var i=0;i<rows.length;i++){ if(new Date(rows[i].ts).getTime()>day) n++; }
+    var last=new Date(rows[0].ts).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"});
+    box.style.display="block";
+    box.textContent = n
+      ? ("في "+n+" محاولة دخول غلط في آخر ٢٤ ساعة — آخرها "+last+". لو مش انت، غيّر كلمة السر.")
+      : ("مفيش محاولات دخول غلط في آخر ٢٤ ساعة. (آخر محاولة قديمة: "+last+")");
+  }catch(e){box.style.display="none"}
+}

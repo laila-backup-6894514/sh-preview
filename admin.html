@@ -69,7 +69,9 @@ header a,header button{color:#fff;background:#ffffff22;border:0;border-radius:10
 input,select,textarea{max-width:100%}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 a{color:var(--red)}
-</style></head>
+</style>  <link rel="manifest" href="admin-manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
 <body>
 <header>
   <h1>صفحة الإدارة</h1>
@@ -88,6 +90,17 @@ a{color:var(--red)}
   </div>
 
   <div id="app" class="hide">
+  <div id="pushBox" class="card" style="display:none">
+    <h2>إشعارات الطلبات على الموبايل</h2>
+    <div class="msg" id="pushMsg">شغّل الإشعارات عشان يوصلك تنبيه على الموبايل أول ما يجي طلب.</div>
+    <button type="button" id="pushBtn" class="btn">تشغيل الإشعارات</button>
+    <p style="font-size:12.5px;color:#7d766a;margin:8px 0 0">
+      على الآيفون: لازم تضيف الموقع للشاشة الرئيسية الأول (زرار المشاركة ← إضافة إلى الشاشة الرئيسية)، وبعدها تفتحه من الأيقونة وتشغّل الإشعارات من هنا.
+      على أندرويد: يشتغل من المتصفح أو من الأيقونة.
+    </p>
+  </div>
+
+    <div class="card" id="loginLog" style="display:none;font-size:13px;line-height:1.7"></div>
     <div class="tabs" id="tabs">
       <button data-t="products" class="on" type="button">الأصناف</button>
       <button data-t="bundles" type="button">العروض المجمّعة</button>
@@ -240,6 +253,8 @@ a{color:var(--red)}
   </div>
 </div>
 <footer>شوحها متطلبهاش — صفحة الإدارة</footer>
-<script src="auth.js?v=4"></script>
-<script src="admin.js?v=12"></script>
+<script src="auth.js?v=5"></script>
+<script src="admin.js?v=14"></script>
+
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body></html>

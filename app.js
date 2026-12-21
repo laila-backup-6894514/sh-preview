@@ -39,14 +39,35 @@ function shareText(it){
 }
 function offerPct(it){return it.old_price>0?Math.round((it.old_price-it.price)/it.old_price*100):0}
 
-/* ---------- load ---------- */
-async function load(){
+/* ---------- catalog: edge cache first, direct Supabase as fallback ---------- */
+async function getCatalog(){
   try{
-    const [s,p,b3]=await Promise.all([
+    const r=await fetch("/api/catalog",{headers:{Accept:"application/json"}});
+    if(r.ok){const j=await r.json();if(j&&Array.isArray(j.products))return j}
+  }catch(e){}
+  try{
+    const [s,p,b]=await Promise.all([
       fetch(SB+"/rest/v1/shop_public?select=*",{headers:H}),
       fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc",{headers:H}),
       fetch(SB+"/rest/v1/bundles?select=id,name,price,items,active,starts_at,ends_at,sort&order=sort.asc,created_at.asc",{headers:H})
     ]);
+    return {shop:s.ok?(await s.json())[0]:null,products:p.ok?await p.json():null,bundles:b.ok?await b.json():[]};
+  }catch(e){return null}
+}
+function countVisit(){
+  try{
+    fetch(SB+"/rest/v1/rpc/bump_visit",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),body:"{}",keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
+/* ---------- load ---------- */
+async function load(){
+  countVisit();
+  try{
+    const cat=await getCatalog();
+    const s={ok:!!(cat&&cat.shop),json:async()=>cat&&cat.shop?[cat.shop]:[]};
+    const p={ok:!!(cat&&cat.products),json:async()=>cat&&cat.products?cat.products:[]};
+    const b3={json:async()=>cat&&cat.bundles?cat.bundles:[]};
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
     if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
     try{const bb=await b3.json();BUNDLES=(Array.isArray(bb)?bb:[]).map(b=>({id:String(b.id),name:b.name,price:Number(b.price)||0,items:(Array.isArray(b.items)?b.items:[]).map(x=>({id:String(x.id||x.product_id||""),qty:Math.max(1,Number(x.qty||x.q||1)),custom:!!x.custom,name:x.name||"",price:Number(x.price)||0,photo:x.photo||""})),active:b.active!==false,starts:b.starts_at?Date.parse(b.starts_at):null,ends:b.ends_at?Date.parse(b.ends_at):null,sort:b.sort||0}))}catch(e){BUNDLES=[]}

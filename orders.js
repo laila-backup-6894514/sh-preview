@@ -52,6 +52,13 @@ function render(rows){
     try{await api("/rest/v1/orders?id=eq."+encodeURIComponent(b.dataset.done),{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status:next})});load()}
     catch(e){$("hint").textContent="مش قادر أحدّث: "+e.message}
   });
+  try{
+    var want=new URLSearchParams(location.search).get("order");
+    if(want){
+      var hit=box.querySelector('[data-del="'+want+'"]');
+      if(hit){var card=hit.closest("div");if(card){card.style.outline="3px solid #f4a623";card.style.background="#fff8e8";card.scrollIntoView({block:"center"});}}
+    }
+  }catch(e){}
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
     if(!confirm("تمسح الطلب ده نهائي؟"))return;
     try{await api("/rest/v1/orders?id=eq."+encodeURIComponent(b.dataset.del),{method:"DELETE",headers:{"Prefer":"return=minimal"}});load()}

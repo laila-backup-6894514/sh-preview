@@ -1,4 +1,4 @@
-const C="shawha-v5";
+const C="shawha-v6";
 const ASSETS=["./","index.html","app.js","icon.svg","icon-192.png","icon-512.png","manifest.webmanifest"];
 const SKIP=["/api/","admin","orders","purge","meter"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
@@ -18,18 +18,18 @@ self.addEventListener("push",function(e){
   try{ d=e.data?e.data.json():{}; }catch(err){ d={ title:"طلب جديد", body:(e.data?e.data.text():"") }; }
   var title=d.title||"شوحها متطلبهاش";
   var opts={ body:d.body||"", icon:"icon-192.png", badge:"icon-192.png", dir:"rtl", lang:"ar",
-             tag:d.tag||"shawha", data:{ url:d.url||"/orders" } };
+             tag:d.tag||"shawha", data:{ url:d.url||"/a-7k4q9m2xt8-orders" } };
   e.waitUntil(self.registration.showNotification(title, opts));
 });
 self.addEventListener("notificationclick",function(e){
   e.notification.close();
-  var target=(e.notification.data&&e.notification.data.url)||"/orders";
-  if(target.indexOf("/admin")>=0) target="/orders";
+  var target=(e.notification.data&&e.notification.data.url)||"/a-7k4q9m2xt8-orders";
+  if(target.indexOf("/a-7k4q9m2xt8")<0) target="/a-7k4q9m2xt8-orders";
   e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(function(list){
     var open=null;
     for(var i=0;i<list.length;i++){
       var u=list[i].url||"";
-      if(u.indexOf("/orders")>=0||u.indexOf("/admin")>=0){ open=list[i]; break; }
+      if(u.indexOf("/a-7k4q9m2xt8")>=0){ open=list[i]; break; }
     }
     if(open){
       var here=open.url||"";

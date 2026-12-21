@@ -111,7 +111,7 @@ export default {
     const ar = await env.ASSETS.fetch(req);
     const ar2 = new Response(ar.body, ar);
     ar2.headers.set('X-Worker-Static', '1');
-    if (/^\/(admin|orders|meter)(\.html)?$/.test(url.pathname)) {
+    if (/^\/(a-7k4q9m2xt8|a-7k4q9m2xt8-orders|meter)(\.html)?$/.test(url.pathname)) {
       ar2.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
     return ar2;

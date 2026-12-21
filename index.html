@@ -188,6 +188,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .bt{flex:1;min-width:0;font-size:14px;font-weight:700}
 .bt small{display:block;color:var(--mut);font-size:12.5px;font-weight:600;margin-top:2px}
 .badd{padding:11px 12px;font-size:14px;border-radius:12px}
+.pv{position:fixed;inset:0;background:#0b0b0dee;z-index:9999;display:grid;place-items:center;padding:14px}
+.pv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.pv .pvx{position:absolute;top:14px;left:14px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#111;font-size:20px;font-weight:800;line-height:44px;text-align:center;cursor:pointer}
+.media img{cursor:zoom-in}
 </style></head>
 <body>
 <header class="hero">
@@ -247,7 +251,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 <div class="pick" id="pick"></div>
 <div class="toast" id="toast"></div>
 <script src="frame.js?v=1"></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body></html>

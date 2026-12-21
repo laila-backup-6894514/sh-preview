@@ -4,7 +4,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;
 const f=n=>Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2});
 const SECTIONS={frozen:"مجمدات",snacks:"مقرمشات وتسالي"};
 
-let PRODUCTS=[], BUNDLES=[], SETTINGS=null, editing=null, photoUrl="", editBundle=null, bSel=new Map();
+let PRODUCTS=[], BUNDLES=[], SETTINGS=null, editing=null, photoUrl="", editBundle=null, bSel=new Map(), bCustom=[], cPhotoUrl="";
 
 function msg(text,ok){
   const m=$("msg");
@@ -207,7 +207,9 @@ function openBundleForm(b){
   $("bStart").value=b?toLocal(b.starts_at):"";
   $("bEnd").value=b?toLocal(b.ends_at):"";
   setBSw(b?b.active!==false:true);
-  if(b)for(const x of (b.items||[]))bSel.set(String(x.id),Number(x.qty)||1);
+  bCustom=[];
+  if(b)for(const x of (b.items||[])){if(x&&x.custom)bCustom.push({custom:true,name:x.name||"",price:Number(x.price)||0,qty:Number(x.qty)||1,photo:x.photo||""});else bSel.set(String(x.id),Number(x.qty)||1)}
+  renderCustom();
   $("bSearch").value="";
   renderPicker("");
   $("delBundle").classList.toggle("hide",!b);
@@ -236,6 +238,7 @@ function renderPicker(q){
 function recalcBundle(){
   let orig=0;
   for(const [id,q] of bSel){const p=PRODUCTS.find(x=>String(x.id)===id);if(p&&!p.price_after_weight)orig+=Number(p.price)*q}
+  for(const c of bCustom)orig+=Number(c.price||0)*Number(c.qty||1);
   const price=Number($("bPrice").value)||0;
   $("bOrig").textContent=f(orig)+" ج";
   $("bSave").textContent=f(Math.max(0,orig-price))+" ج";
@@ -245,8 +248,9 @@ $("saveBundle").onclick=async()=>{
   const name=$("bName").value.trim(), price=Number($("bPrice").value);
   if(name.length<2){msg("اكتب اسم العرض",false);return}
   if(!(price>0)){msg("اكتب سعر العرض",false);return}
-  if(!bSel.size){msg("ضيف صنف واحد على الأقل",false);return}
-  const items=[...bSel].map(([id,qty])=>({id:id,qty:qty}));
+  if(!bSel.size&&!bCustom.length){msg("ضيف صنف واحد على الأقل",false);return}
+  const items=[...bSel].map(([id,qty])=>({id:id,qty:qty}))
+    .concat(bCustom.map(c=>({custom:true,name:c.name,price:c.price,qty:c.qty,photo:c.photo||""})));
   const body={name:name,price:price,items:items,active:$("bActive").dataset.v==="1",
     starts_at:$("bStart").value?new Date($("bStart").value).toISOString():null,
     ends_at:$("bEnd").value?new Date($("bEnd").value).toISOString():null};
@@ -262,6 +266,48 @@ $("delBundle").onclick=async()=>{
   try{await api("/rest/v1/bundles?id=eq."+encodeURIComponent(editBundle.id),{method:"DELETE",headers:{"Prefer":"return=minimal"}});
     $("bundleForm").classList.add("hide");editBundle=null;await loadBundles();msg("العرض اتمسح",true);
   }catch(e){msg("مش قادر أمسح العرض: "+e.message,false)}
+};
+
+
+/* ---------- custom bundle items ---------- */
+function renderCustom(){
+  const box=$("bCustomList");
+  if(!box)return;
+  box.innerHTML=bCustom.map((c,i)=>'<div class="row" style="padding:7px 0">'+
+    '<div class="thumb">'+(c.photo?'<img src="'+esc(c.photo)+'" alt="">':'ج')+'</div>'+
+    '<div class="t"><b style="font-size:13.5px">'+esc(c.name)+'<span class="tag off">خاص بالعرض</span></b><small>'+f(c.price)+' ج × '+f(c.qty)+'</small></div>'+
+    '<button class="btn dg sm" type="button" data-cdel="'+i+'">امسح</button></div>').join("");
+  box.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=()=>{bCustom.splice(Number(b.dataset.cdel),1);renderCustom();recalcBundle()});
+}
+$("addCustom").onclick=()=>{
+  $("customForm").classList.remove("hide");
+  $("cName").value="";$("cPrice").value="";$("cQty").value="1";$("cPhoto").value="";cPhotoUrl="";$("cPhotoPrev").innerHTML="";
+  $("cName").focus();
+};
+$("cancelCustom").onclick=()=>$("customForm").classList.add("hide");
+$("cPhoto").onchange=()=>{
+  const file=$("cPhoto").files[0];if(!file)return;
+  $("cPhotoPrev").textContent="بنجهز الصورة...";
+  compress(file).then(async blob=>{
+    try{
+      const t=await token();
+      const name="b-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+      const r=await fetch(SB+"/storage/v1/object/photos/"+name,{method:"POST",
+        headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"image/jpeg","x-upsert":"true","cache-control":"31536000"},
+        body:blob});
+      if(!r.ok)throw new Error("http "+r.status);
+      cPhotoUrl=SB+"/storage/v1/object/public/photos/"+name;
+      $("cPhotoPrev").innerHTML='<img src="'+esc(cPhotoUrl)+'" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px">';
+    }catch(e){$("cPhotoPrev").textContent="فشل رفع الصورة، جرّب صورة تانية";cPhotoUrl=""}
+  });
+};
+$("saveCustom").onclick=()=>{
+  const name=$("cName").value.trim(), price=Number($("cPrice").value), qty=Math.max(1,Math.floor(Number($("cQty").value)||1));
+  if(name.length<2){msg("اكتب اسم الصنف",false);return}
+  if(!(price>0)){msg("اكتب السعر الأصلي للصنف",false);return}
+  bCustom.push({custom:true,name:name,price:price,qty:qty,photo:cPhotoUrl});
+  $("customForm").classList.add("hide");
+  renderCustom();recalcBundle();
 };
 
 /* ---------- settings ---------- */

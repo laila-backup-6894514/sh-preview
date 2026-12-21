@@ -124,19 +124,8 @@ $("fPhoto").onchange=()=>{
   }).catch(()=>{$("photoPrev").textContent="مش قادر أقرا الصورة دي"});
 };
 function compress(file){
-  return new Promise((res,rej)=>{
-    const img=new Image();
-    img.onload=()=>{
-      const max=900;let w=img.width,h=img.height;
-      if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
-      const c=document.createElement("canvas");c.width=w;c.height=h;
-      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
-      c.toBlob(b=>b?res(b):rej(new Error("blob")),"image/jpeg",0.72);
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror=rej;
-    img.src=URL.createObjectURL(file);
-  });
+  if(window.shawhaPrepPhoto) return window.shawhaPrepPhoto(file);
+  return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d");x.drawImage(i,0,0);c.toBlob(b=>b?res(b):rej(new Error("blob")),"image/jpeg",0.8)};i.onerror=rej;i.src=URL.createObjectURL(file)});
 }
 $("saveProduct").onclick=async()=>{
   const name=$("fName").value.trim(), section=$("fSection").value;
@@ -298,7 +287,7 @@ $("cPhoto").onchange=()=>{
         body:blob});
       if(!r.ok)throw new Error("http "+r.status);
       cPhotoUrl=SB+"/storage/v1/object/public/photos/"+name;
-      $("cPhotoPrev").innerHTML='<img src="'+esc(cPhotoUrl)+'" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px">';
+      $("cPhotoPrev").innerHTML='<img src="'+esc(cPhotoUrl)+'" alt="" style="width:88px;height:88px;object-fit:contain;background:#fff;border-radius:10px">';
     }catch(e){$("cPhotoPrev").textContent="فشل رفع الصورة، جرّب صورة تانية";cPhotoUrl=""}
   });
 };

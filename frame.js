@@ -89,14 +89,15 @@
       var k=Math.min(elW*(1-2*margin)/bw, elH*(1-2*margin)/bh);
       if(!isFinite(k)||k<=0) return;
       if(k<1) k=1;
-      k=Math.min(k,1.85);
+      k=1; /* الإطار بقى كبير: الصورة كاملة من غير أي قص */
       var cx=bx+bw/2, cy=by+bh/2;
       var dx=-(cx-elW/2)*k, dy=-(cy-elH/2)*k;
       img.style.transform="translate("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px) scale("+k.toFixed(3)+")";
     }
     if(img.complete&&img.naturalWidth) run(); else img.addEventListener("load",run,{once:true});
   }
-  window.shawhaFit=fit;
+  /* الإطار الجديد: الصورة كاملة وموسّطة من غير أي زووم أو إزاحة */
+  window.shawhaFit=function(img){ if(img){ img.style.transform=""; } };
   window.shawhaFitAll=function(root){
     (root||document).querySelectorAll(".media img").forEach(function(img){
       var f=img.parentElement; if(f) fit(img,f);

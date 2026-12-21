@@ -108,7 +108,15 @@ export default {
     if (url.pathname === '/api/catalog') return catalog(req, ctx, url);
     if (url.pathname === '/api/img') return img(req, ctx, url);
     if (url.pathname === '/api/purge') return purge(req, url);
-    const ar = await env.ASSETS.fetch(req);
+    if (/^\/(admin|orders)(\.html)?\/?$/i.test(url.pathname)) {
+      const nf = await env.ASSETS.fetch(new Request(url.origin + '/404.html'));
+      return new Response(nf.body, {
+        status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, max-age=0', 'X-Robots-Tag': 'noindex, nofollow, noarchive' }
+      });
+    }
+    const assetReq = url.pathname === '/meter.html' ? new Request(url.origin + '/meter', req) : req;
+    const ar = await env.ASSETS.fetch(assetReq);
     const ar2 = new Response(ar.body, ar);
     ar2.headers.set('X-Worker-Static', '1');
     if (/^\/(a-7k4q9m2xt8|a-7k4q9m2xt8-orders|meter)(\.html)?$/.test(url.pathname)) {

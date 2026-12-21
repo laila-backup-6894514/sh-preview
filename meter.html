@@ -14,7 +14,7 @@ body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif
 .hero p{margin:4px 0 0;opacity:.9;font-size:13px}
 .wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.04)}
-.big{font-size:34px;font-weight:800;color:var(--red-d);line-height:1.1}
+.big{font-size:34px;font-weight:800;color:var(--red-d);line-height:1.1;font-variant-numeric:tabular-nums}
 .lbl{font-size:13px;color:var(--mut)}
 .bar{height:14px;background:#f0e7d9;border-radius:99px;overflow:hidden;margin:10px 0 6px}
 .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1e8e5a,#7bbf3f);transition:width .6s}
@@ -23,56 +23,50 @@ body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif
 .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .row:last-child{border:0}
 .row b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:10px}
+.tile .n{font-size:20px;font-weight:800;color:var(--red-d);font-variant-numeric:tabular-nums}
 .note{font-size:12.5px;color:var(--mut);background:#fff8ec;border:1px solid var(--line);border-radius:12px;padding:10px}
-.tag{display:inline-block;font-size:11px;background:#fdeceb;color:var(--red-d);border-radius:99px;padding:2px 9px;margin-inline-start:6px}
 footer{text-align:center;font-size:12px;color:var(--mut);padding:10px}
 </style></head>
 <body>
 <div class="hero">
   <h1>عدّاد استهلاك الموقع</h1>
-  <p>شوحها متطلبهاش — كم استهلكنا من حدود الشهر وكم فاضل</p>
+  <p>شوحها متطلبهاش — الأرقام المقاسة وكم فاضل من كل حد</p>
 </div>
 <div class="wrap">
   <div class="card">
-    <div class="lbl">زيارات الشهر (حتى الآن)</div>
-    <div class="big" id="visits">—</div>
+    <div class="lbl">طلبات Workers النهاردة (مقاسة من الوركر نفسه)</div>
+    <div class="big"><span id="req">—</span> <span class="lbl">/ ١٠٠٬٠٠٠</span></div>
     <div class="bar" id="bar1"><i id="fill1"></i></div>
-    <div class="lbl"><span id="pct">—</span> من السقف الآمن · فاضل <b id="left">—</b> زيارة</div>
-    <div class="lbl" style="margin-top:6px;color:#7d766a">ده <b>خط أمان مننا</b> — مش سقف رسمي من كلاودفلير</div>
+    <div class="lbl"><span id="pct">—</span> من حد كلاودفلير اليومي · فاضل <b id="left">—</b> طلب</div>
   </div>
 
   <div class="card">
-    <div class="lbl">السقف الآمن بيتحسب إزاي؟</div>
-    <div class="row"><span>كلاودفلير مجانًا — طلبات Workers</span><b>١٠٠ ألف طلب / يوم</b></div>
-    <div class="row"><span>الزيارة = طلب كتالوج واحد، والصور متكاشة سنة</span><b>~١.١ طلب / زيارة</b></div>
-    <div class="row"><span>نظريًا: ١٠٠ ألف ÷ ١.١</span><b>~٩٠ ألف زيارة / يوم</b></div>
-    <div class="row"><span>يعني في الشهر (×٣٠)</span><b>~٢.٧ مليون زيارة</b></div>
-    <div class="row"><span>الحد الحقيقي المتوقع = ٢.٧ مليون زيارة / شهر</span><b>~٢.٧ مليون</b></div>
-    <div class="row"><span>التنبيهات: ٧٠٪ / ٨٥٪ / ٩٥٪ من الحد</span><b>١.٨٩ / ٢.٢٩٥ / ٢.٥٦٥ مليون</b></div>
-    <div class="note" style="margin-top:10px">الـ٢.٧ مليون ده <b>حساب مننا</b> لحد كلاودفلير المجاني (١٠٠ ألف طلب في اليوم ÷ ١.١ طلب لكل زيارة × ٣٠ يوم) — <b>مش رقم رسمي من كلاودفلير</b>. بننبّه عند ٧٠٪ و٨٥٪ و٩٥٪ منه، يعني عند ١.٨٩ مليون و٢.٢٩٥ مليون و٢.٥٦٥ مليون زيارة في الشهر. فحوصات المراقبة نفسها مش محسوبة.</div>
-  </div>
-
-  <div class="card">
-    <div class="lbl">الحدود اللي شغالين عليها دلوقتي (خطة مجانية)</div>
-    <div class="row"><span>سوبابيز — باندويدث شهري</span><b>٥ جيجا</b></div>
-    <div class="row"><span>سوبابيز — حجم قاعدة البيانات</span><b>٥٠٠ ميجا</b></div>
-    <div class="row"><span>كلاودفلير — طلبات Workers (المسار اللي بيقرا البيانات)</span><b>١٠٠ ألف / يوم</b></div>
-    <div class="row"><span>كلاودفلير — الصفحات الثابتة</span><b>مفتوحة (مش بتتحسب)</b></div>
+    <div class="lbl">حدود سوبابيز (الخطة المجانية)</div>
+    <div class="grid" style="margin-top:10px">
+      <div class="tile"><div class="lbl">باندويدث الشهر</div><div class="n" id="eg">—</div><div class="lbl">من ٥ جيجا</div></div>
+      <div class="tile"><div class="lbl">قاعدة البيانات</div><div class="n" id="db">—</div><div class="lbl">من ٥٠٠ ميجا</div></div>
+      <div class="tile"><div class="lbl">التخزين</div><div class="n" id="st">—</div><div class="lbl">من ١ جيجا</div></div>
+      <div class="tile"><div class="lbl">زيارات الشهر</div><div class="n" id="visits">—</div><div class="lbl">عدّاد المتصفح</div></div>
+    </div>
   </div>
 
   <div class="card">
     <div class="lbl">التفاصيل الفنية</div>
-    <div class="row"><span>زيارات مسجّلة</span><b id="v2">—</b></div>
+    <div class="row"><span>طلبات النهاردة (مقاسة)</span><b id="req2">—</b></div>
+    <div class="row"><span>باندويدث الشهر (مقاس بالبايت)</span><b id="eg2">—</b></div>
+    <div class="row"><span>زيارات مسجّلة (المتصفح)</span><b id="v2">—</b></div>
     <div class="row"><span>مرات راحت لسوبابيز (كتالوج)</span><b id="cm">—</b></div>
     <div class="row"><span>صور اتجابت من سوبابيز</span><b id="im">—</b></div>
-    <div class="row"><span>تقدير الباندويدث المستخدم</span><b id="eg">—</b></div>
     <div class="row"><span>آخر تحديث</span><b id="upd">—</b></div>
   </div>
 
   <div class="note">
-    <b>الزائر يعني إيه هنا؟</b> زائر = واحد فتح الصفحة الرئيسية للموقع مرة واحدة (العدّاد بيزيد مرة كل فتح صفحة، مش كل ضغطة).<br>
-    الكتالوج والصور بيتخدموا من كاش كلاودفلير، فسوبابيز بتتحاسب بس على أول طلب بعد أي تعديل. عشان كده «مرات راحت لسوبابيز» بتزيد أبطأ بكتير من الزيارات.<br>
-    السقف الآمن هنا متحسب على أساس واحد: كلاودفلير مجانًا = ١٠٠ ألف طلب Workers في اليوم، والزيارة عندنا = طلب كتالوج واحد (الصور متكاشة سنة)، بمتوسط ~١.١ طلب لكل زيارة، يعني نظريًا ~٢.٧ مليون زيارة في الشهر، فالحد الحقيقي المتوقع ~٢.٧ مليون زيارة في الشهر، والتنبيهات على ٧٠٪ و٨٥٪ و٩٥٪ منه. الصفحات الثابتة والصور مش بتتحسب على Workers، وسوبابيز بتتحاسب على أول طلب بعد أي تعديل بس. فحوصات المراقبة نفسها مش محسوبة هنا (بتاخد مسار مختلف)، ومش بتزوّد عدّاد الزيارات.
+    <b>الأرقام دي جاية منين؟</b> كل طلب بيوصل للموقع بيتحسب في الوركر نفسه، فالرقم اللي فوق هو عدد الطلبات الحقيقي اللي كلاودفلير بيحاسبه عليه، مش تقدير. الحد المجاني ١٠٠ ألف طلب في اليوم.<br>
+    الباندويدث بيتقاس بالبايت اللي راجع من سوبابيز فعلاً (الكتالوج والصور اللي مش في الكاش)، مش تقدير.<br>
+    «زيارات الشهر» عدّاد تاني، بيتزوّد مرة كل فتح صفحة من المتصفح، ومش هو الحد الحقيقي؛ سايبناه للمقارنة بس.<br>
+    فحوصات المراقبة نفسها مش بتتحسب في عدّاد الزيارات.
   </div>
 </div>
 <footer>شوحها متطلبهاش — هندلع كرشك</footer>
@@ -80,32 +74,40 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:10px}
 var SB="https://vpafkqvtnjcnawfoervl.supabase.co";
 var KEY="sb_publishable_rbkYXBf2uODYKoxOdxgc6g_C2rKBLQI";
 var H={apikey:KEY,Authorization:"Bearer "+KEY};
-var CAP=2700000;           /* الحد الحقيقي المتوقع: 100 ألف طلب/يوم ÷ 1.1 ≈ 2.7 مليون زيارة/شهر، والتنبيهات على 70/85/95% منه */
-var BYTES_CATALOG=22000;   /* تقدير حجم رد الكتالوج مع ~40 صنف */
-var BYTES_IMG=120000;      /* متوسط حجم صورة مضغوطة */
-var EG_CAP=5*1024*1024*1024;
+var REQ_CAP=100000, EG_CAP=5*1024*1024*1024, DB_CAP=500*1024*1024, ST_CAP=1024*1024*1024;
 function f(n){return Number(n||0).toLocaleString("ar-EG")}
-function gb(b){return (b/1024/1024/1024).toFixed(2)+" جيجا"}
-function monthStart(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).toISOString().slice(0,10)}
+function gb(b){return (Number(b||0)/1024/1024/1024).toFixed(2)+" جيجا"}
+function mb(b){return (Number(b||0)/1024/1024).toFixed(1)+" ميجا"}
+function todayCairo(){var d=new Date();var s=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).format(d);return s}
+function monthStart(){return todayCairo().slice(0,7)+"-01"}
 async function tick(){
   try{
-    var u=SB+"/rest/v1/usage_daily?select=day,visits,catalog_miss,img_miss&day=gte."+monthStart()+"&order=day.asc";
+    var u=SB+"/rest/v1/usage_daily?select=day,visits,catalog_miss,img_miss,req_count,sb_bytes&day=gte."+monthStart()+"&order=day.asc";
     var r=await fetch(u,{headers:H});
     var rows=r.ok?await r.json():[];
-    var v=0,cm=0,im=0;
-    rows.forEach(function(x){v+=Number(x.visits)||0;cm+=Number(x.catalog_miss)||0;im+=Number(x.img_miss)||0});
-    var eg=cm*BYTES_CATALOG+im*BYTES_IMG;
-    var pct=Math.min(100,Math.round(v/CAP*100));
+    var today=todayCairo(),req=0,v=0,cm=0,im=0,eg=0;
+    rows.forEach(function(x){
+      v+=Number(x.visits)||0; cm+=Number(x.catalog_miss)||0; im+=Number(x.img_miss)||0; eg+=Number(x.sb_bytes)||0;
+      if(x.day===today) req=Number(x.req_count)||0;
+    });
+    var m=await fetch(SB+"/rest/v1/rpc/usage_metrics",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),body:"{}"});
+    var met=m.ok?await m.json():null;
+    var pct=Math.min(100,Math.round(req/REQ_CAP*100));
+    document.getElementById("req").textContent=f(req);
+    document.getElementById("req2").textContent=f(req);
+    document.getElementById("pct").textContent=pct+"٪";
+    document.getElementById("left").textContent=f(Math.max(0,REQ_CAP-req));
+    var bar=document.getElementById("bar1");
+    bar.className="bar"+(pct>=95?" bad":pct>=70?" warn":"");
+    document.getElementById("fill1").style.width=pct+"%";
+    document.getElementById("eg").textContent=gb(eg);
+    document.getElementById("eg2").textContent=gb(eg);
+    document.getElementById("db").textContent=met?mb(met.db_bytes):"—";
+    document.getElementById("st").textContent=met?mb(met.storage_bytes):"—";
     document.getElementById("visits").textContent=f(v);
     document.getElementById("v2").textContent=f(v);
     document.getElementById("cm").textContent=f(cm);
     document.getElementById("im").textContent=f(im);
-    document.getElementById("eg").textContent=gb(eg);
-    document.getElementById("pct").textContent=pct+"٪";
-    document.getElementById("left").textContent=f(Math.max(0,CAP-v));
-    var bar=document.getElementById("bar1");
-    bar.className="bar"+(pct>=95?" bad":pct>=70?" warn":"");
-    document.getElementById("fill1").style.width=pct+"%";
     document.getElementById("upd").textContent=new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
   }catch(e){document.getElementById("upd").textContent="تعذر التحديث"}
 }

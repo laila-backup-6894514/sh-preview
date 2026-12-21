@@ -96,11 +96,33 @@
     }
     if(img.complete&&img.naturalWidth) run(); else img.addEventListener("load",run,{once:true});
   }
-  /* الإطار الجديد: الصورة كاملة وموسّطة من غير أي زووم أو إزاحة */
-  window.shawhaFit=function(img){ if(img){ img.style.transform=""; } };
+  /* الإطار الجديد: عرض الكارت بالكامل.
+     - صورة طويلة (أطول من الإطار): بنملأ العرض ونقص من فوق وتحت مع توسيط المنتج.
+     - صورة عريضة (أعرض من الإطار): بتظهر كاملة بالعرض والباقي بيتغطى بصورة مموّهة. */
+  function apply(img){
+    if(!img) return;
+    var W=img.naturalWidth,H=img.naturalHeight;
+    var fr=img.parentElement; if(!fr) return;
+    if(!W||!H){ img.addEventListener("load",function(){apply(img)},{once:true}); return; }
+    var fw=fr.clientWidth, fh=fr.clientHeight; if(!fw||!fh) return;
+    img.style.transform="";
+    if(W/H >= fw/fh){                 /* عريضة: الصورة كاملة */
+      img.style.objectFit="contain";
+      img.style.objectPosition="50% 50%";
+      return;
+    }
+    img.style.objectFit="cover";      /* طويلة: تملأ الكارت */
+    var b=focusBox(img);
+    var cx=b?(b.x0+b.x1)/2:0.5, cy=b?(b.y0+b.y1)/2:0.5;
+    var k=Math.max(fw/W, fh/H), rw=W*k, rh=H*k;
+    var px=(rw>fw+1)?((cx*rw-fw/2)/(rw-fw)):0.5;
+    var py=(rh>fh+1)?((cy*rh-fh/2)/(rh-fh)):0.5;
+    px=Math.min(1,Math.max(0,px)); py=Math.min(1,Math.max(0,py));
+    img.style.objectPosition=(px*100).toFixed(1)+"% "+(py*100).toFixed(1)+"%";
+  }
+  window.shawhaFit=apply;
   window.shawhaFitAll=function(root){
-    (root||document).querySelectorAll(".media img").forEach(function(img){
-      var f=img.parentElement; if(f) fit(img,f);
-    });
+    (root||document).querySelectorAll(".media img.sharp").forEach(function(img){ apply(img); });
   };
+
 })();

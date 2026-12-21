@@ -37,7 +37,17 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:10px}
     <div class="lbl">زيارات الشهر (حتى الآن)</div>
     <div class="big" id="visits">—</div>
     <div class="bar" id="bar1"><i id="fill1"></i></div>
-    <div class="lbl"><span id="pct">—</span> من السقف الشهري · فاضل <b id="left">—</b> زيارة</div>
+    <div class="lbl"><span id="pct">—</span> من السقف الآمن · فاضل <b id="left">—</b> زيارة</div>
+    <div class="lbl" style="margin-top:6px;color:#7d766a">ده <b>خط أمان مننا</b> — مش سقف رسمي من كلاودفلير</div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">السقف الآمن بيتحسب إزاي؟</div>
+    <div class="row"><span>كلاودفلير مجانًا — طلبات Workers</span><b>١٠٠ ألف / يوم</b></div>
+    <div class="row"><span>يعني في الشهر (×٣٠)</span><b>٣ مليون طلب</b></div>
+    <div class="row"><span>الموقع بيعمل كام طلب Workers لكل زيارة؟</span><b>~١٠ طلبات</b></div>
+    <div class="row"><span>السقف الآمن = ٣ مليون ÷ ١٠</span><b>٣٠٠ ألف زيارة / شهر</b></div>
+    <div class="note" style="margin-top:10px">الرقم ده <b>خط أمان مننا</b> بنحسبه عشان نلحق نفسنا قبل ما نقرّب من حدود كلاودفلير — مش سقف رسمي من كلاودفلير. الصفحات الثابتة والصور مش بتتحسب على Workers، فالحساب متحفظ في صالحنا.</div>
   </div>
 
   <div class="card">
@@ -60,7 +70,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:10px}
   <div class="note">
     <b>الزائر يعني إيه هنا؟</b> زائر = واحد فتح الصفحة الرئيسية للموقع مرة واحدة (العدّاد بيزيد مرة كل فتح صفحة، مش كل ضغطة).<br>
     الكتالوج والصور بيتخدموا من كاش كلاودفلير، فسوبابيز بتتحاسب بس على أول طلب بعد أي تعديل. عشان كده «مرات راحت لسوبابيز» بتزيد أبطأ بكتير من الزيارات.<br>
-    السقف هنا متحسب على طلبات Workers (١٠٠ ألف في اليوم) لأن البيانات والصور بقت بتتخدم من كلاودفلير، وسوبابيز بقت بتتحاسب على أول طلب بس. الصفحات الثابتة نفسها مش بتتحسب على أي حد. فحوصات المراقبة نفسها مش محسوبة هنا (بتاخد مسار مختلف)، ومش بتزوّد عدّاد الزيارات.
+    السقف الآمن هنا متحسب على أساس واحد: كلاودفلير مجانًا = ١٠٠ ألف طلب Workers في اليوم، والموقع بيعمل ~١٠ طلبات لكل زيارة، فطلع ٣٠٠ ألف زيارة في الشهر. الصفحات الثابتة والصور مش بتتحسب على Workers، وسوبابيز بتتحاسب على أول طلب بعد أي تعديل بس. فحوصات المراقبة نفسها مش محسوبة هنا (بتاخد مسار مختلف)، ومش بتزوّد عدّاد الزيارات.
   </div>
 </div>
 <footer>شوحها متطلبهاش — هندلع كرشك</footer>
@@ -68,7 +78,7 @@ footer{text-align:center;font-size:12px;color:var(--mut);padding:10px}
 var SB="https://vpafkqvtnjcnawfoervl.supabase.co";
 var KEY="sb_publishable_rbkYXBf2uODYKoxOdxgc6g_C2rKBLQI";
 var H={apikey:KEY,Authorization:"Bearer "+KEY};
-var CAP=300000;            /* تقدير متحفظ: 100 ألف طلب Workers/يوم ÷ ~10 طلبات للزيارة */
+var CAP=300000;            /* أساس موحّد: 100 ألف طلب Workers/يوم × 30 ÷ ~10 طلبات لكل زيارة */
 var BYTES_CATALOG=22000;   /* تقدير حجم رد الكتالوج مع ~40 صنف */
 var BYTES_IMG=120000;      /* متوسط حجم صورة مضغوطة */
 var EG_CAP=5*1024*1024*1024;

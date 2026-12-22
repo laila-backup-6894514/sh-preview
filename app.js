@@ -48,7 +48,7 @@ async function getCatalog(){
   try{
     const [s,p,b]=await Promise.all([
       fetch(SB+"/rest/v1/shop_public?select=*",{headers:H}),
-      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc",{headers:H}),
+      fetch(SB+"/rest/v1/products?select=id,name,section,price,old_price,note,photo,photos,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc",{headers:H}),
       fetch(SB+"/rest/v1/bundles?select=id,name,price,items,active,starts_at,ends_at,sort&order=sort.asc,created_at.asc",{headers:H})
     ]);
     return {shop:s.ok?(await s.json())[0]:null,products:p.ok?await p.json():null,bundles:b.ok?await b.json():[]};
@@ -69,7 +69,7 @@ async function load(){
     const p={ok:!!(cat&&cat.products),json:async()=>cat&&cat.products?cat.products:[]};
     const b3={json:async()=>cat&&cat.bundles?cat.bundles:[]};
     if(s.ok){const d=await s.json();if(d[0])SHOP=Object.assign(SHOP,d[0])}
-    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||""}})}
+    if(p.ok){const d=await p.json();ITEMS=d.map(x=>{const op=x.old_price==null?0:Number(x.old_price);const st=x.offer_start?Date.parse(x.offer_start):null;const en=x.offer_end?Date.parse(x.offer_end):null;const nw=Date.now();const live=op>0&&(!st||st<=nw)&&(!en||en>=nw);return {id:String(x.id),name:x.name,section:x.section,price:Number(x.price)||0,old_price:live?op:0,unit:x.unit||"",allow_amount:(x.allow_amount!==false),carton_qty:x.carton_qty||0,carton_price:Number(x.carton_price)||0,carton_grams:Number(x.carton_grams)||0,paw:!!x.price_after_weight,note:(x.note||"").replace(/السعر تقديري[^.]*/g,"").replace(/\s+/g," ").trim(),photo:x.photo||"",photos:((Array.isArray(x.photos)?x.photos.filter(Boolean):[]).length?(x.photos.filter(Boolean)):(x.photo?[x.photo]:[]))}})}
     try{const bb=await b3.json();BUNDLES=(Array.isArray(bb)?bb:[]).map(b=>({id:String(b.id),name:b.name,price:Number(b.price)||0,items:(Array.isArray(b.items)?b.items:[]).map(x=>({id:String(x.id||x.product_id||""),qty:Math.max(1,Number(x.qty||x.q||1)),custom:!!x.custom,name:x.name||"",price:Number(x.price)||0,photo:x.photo||""})),active:b.active!==false,starts:b.starts_at?Date.parse(b.starts_at):null,ends:b.ends_at?Date.parse(b.ends_at):null,sort:b.sort||0}))}catch(e){BUNDLES=[]}
     loadBCart();paintShop();buildTabs();draw();drawCartBar();openDeepLink();
   }catch(e){
@@ -147,11 +147,77 @@ function okPhoto(p){
   if(/^\/(?!\/)[\w.\/-]+\.(jpg|jpeg|png|webp)$/i.test(p)) return true;
   return false;
 }
+function photoList(it){
+  const l=(it&&Array.isArray(it.photos)?it.photos:[]).filter(okPhoto);
+  if(l.length)return l;
+  return (it&&it.photo&&okPhoto(it.photo))?[it.photo]:[];
+}
 function thumb(it){
-  if(it.photo&&okPhoto(it.photo))
-    return '<div class="media"><img class="blur" aria-hidden="true" alt="" src="'+esc(it.photo)+'"><img class="sharp" crossorigin="anonymous" src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async"></div>';
+  const ph=photoList(it);
+  if(ph.length>1){
+    const slides=ph.map((u,i)=>{
+      const a=i?'data-src':'src';
+      return '<div class="sli"><img class="blur" aria-hidden="true" alt="" '+a+'="'+esc(u)+'">'+
+        '<img class="sharp" crossorigin="anonymous" '+a+'="'+esc(u)+'" alt="'+esc(it.name)+'" decoding="async" draggable="false"></div>';
+    }).join("");
+    const dots=ph.map((u,i)=>'<i'+(i?'':' class="on"')+'></i>').join("");
+    return '<div class="media sw"><div class="swt">'+slides+'</div><div class="swd">'+dots+'</div></div>';
+  }
+  if(ph.length===1)
+    return '<div class="media"><img class="blur" aria-hidden="true" alt="" src="'+esc(ph[0])+'"><img class="sharp" crossorigin="anonymous" src="'+esc(ph[0])+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async"></div>';
   return '<div class="media"><div class="ph">'+BOXICON+'<span>'+esc((it.name||"").trim().slice(0,14))+'</span></div></div>';
 }
+/* سوايب صور الصنف: لمس على الموبايل وسحب بالماوس على الكمبيوتر */
+function initSwipers(root){
+  if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll(".sw").forEach(w=>{
+    if(w._sw)return; w._sw=1;
+    const t=w.querySelector(".swt"), dots=w.querySelectorAll(".swd i");
+    const rtl=()=>getComputedStyle(t).direction==="rtl";
+    const idx=()=>Math.round(Math.abs(t.scrollLeft)/Math.max(1,t.clientWidth));
+    const sync=()=>{const i=idx();dots.forEach((d,k)=>d.classList.toggle("on",k===i))};
+    t.addEventListener("scroll",()=>{clearTimeout(t._st);t._st=setTimeout(sync,70)},{passive:true});
+    let down=false,sx=0,sl=0,moved=0;
+    t.addEventListener("pointerdown",e=>{
+      if(e.pointerType==="touch")return;
+      down=true;sx=e.clientX;sl=t.scrollLeft;moved=0;
+      try{t.setPointerCapture(e.pointerId)}catch(_){}
+      t.style.scrollSnapType="none";t.style.cursor="grabbing";
+    });
+    t.addEventListener("pointermove",e=>{
+      if(!down)return;
+      const dx=e.clientX-sx;
+      moved=Math.max(moved,Math.abs(dx));
+      t.scrollLeft=rtl()?sl+dx:sl-dx;
+      if(moved>6)e.preventDefault();
+    });
+    const up=()=>{
+      if(!down)return;
+      down=false;t.style.scrollSnapType="";t.style.cursor="";
+      if(moved>6){w._jd=Date.now();sync()}
+    };
+    t.addEventListener("pointerup",up);t.addEventListener("pointercancel",up);t.addEventListener("pointerleave",up);
+    /* الصور بتتحمّل واحدة واحدة: الأولى مع الصفحة، والباقي لما حد يبدأ يحرّك */
+    const sls=Array.from(t.querySelectorAll(".sli"));
+    const grab=sl=>{if(!sl)return;sl.querySelectorAll("img[data-src]").forEach(im=>{im.src=im.dataset.src;im.removeAttribute("data-src")})};
+    const ahead=()=>{const i=idx();grab(sls[i]);grab(sls[i+1])};
+    t.addEventListener("pointerdown",ahead,{passive:true});
+    t.addEventListener("touchstart",ahead,{passive:true});
+    if("IntersectionObserver" in window){
+      const io=new IntersectionObserver(es=>{
+        es.forEach(en=>{if(en.isIntersecting){grab(en.target);io.unobserve(en.target)}});
+      },{root:t,threshold:0.05});
+      sls.forEach(sl=>{if(sl.querySelector("img[data-src]"))io.observe(sl)});
+      w._io=io;
+    }else{sls.forEach(grab)}
+    sync();
+  });
+}
+/* أي كليك جاي بعد سحب الصورة ما يفتحش حاجة */
+document.addEventListener("click",e=>{
+  const s=e.target.closest?e.target.closest(".sw"):null;
+  if(s&&s._jd&&Date.now()-s._jd<420){e.stopPropagation();e.preventDefault()}
+},true);
 
 /* ---------- bundles (عروض مجمّعة) ---------- */
 function bundleLive(b){const n=Date.now();return b.active&&(!b.starts||b.starts<=n)&&(!b.ends||b.ends>=n)}
@@ -259,7 +325,8 @@ function draw(){
       '<div class="acts"><button type="button" class="add" data-add="'+esc(it.id)+'">أضف للسلة</button>'+
       '<button type="button" class="sh" data-share="'+esc(it.id)+'" aria-label="شارك الصنف">'+WAICON+'<span>مشاركة</span></button></div></div></article>';
   }).join(""):(ITEMS.length===0?'<div class="none"><b>🛒</b>المحل لسه بيجهّز أصنافه<br>كلمنا واتساب ونقولك المتاح</div>':'<div class="none"><b>⌕</b>مفيش صنف بالاسم ده<br>جرّب اسم تاني أو كلمنا واتساب</div>');
-  drawOffers();drawBundles();
+  initSwipers($("list"));initSwipers($("offers"));
+  drawOffers();drawBundles();initSwipers($("offers"));
   if(window.shawhaFitAll) window.shawhaFitAll();
 }
 function drawOffers(){

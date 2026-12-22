@@ -69,6 +69,17 @@ header a,header button{color:#fff;background:#ffffff22;border:0;border-radius:10
 input,select,textarea{max-width:100%}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 a{color:var(--red)}
+
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pcell{position:relative;border:1px solid #00000012;border-radius:10px;overflow:hidden;background:#faf7f1}
+.pcell img{display:block;width:100%;height:96px;object-fit:contain;background:#fff}
+.pfirst{position:absolute;top:4px;right:4px;background:#b7202b;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px}
+.pctl{display:flex;gap:6px;justify-content:center;padding:6px}
+.pctl button{border:1px solid #00000022;background:#fff;border-radius:9px;width:36px;height:32px;font-size:16px;font-weight:800;line-height:1;color:#5a5247;cursor:pointer}
+.pctl button:active{background:#f3ece1}
+.pctl button.del{color:#b7202b}
+.pickbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:2px dashed #b7202b55;color:#b7202b;font-weight:800;font-size:15px;border-radius:12px;padding:14px 10px;cursor:pointer;margin-top:6px}
+.pickbtn:active{background:#fdf3f3}
 </style>  <link rel="manifest" href="admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -141,7 +152,7 @@ a{color:var(--red)}
         <div class="fld"><label for="fStart">العرض يبدأ (اختياري)</label><input id="fStart" type="datetime-local" dir="ltr" lang="ar-EG"><div class="hint">سيبها فاضية لو العرض شغال من دلوقتي. التاريخ بالصيغة يوم/شهر/سنة.</div></div>
         <div class="fld"><label for="fEnd">العرض ينتهي (اختياري)</label><input id="fEnd" type="datetime-local" dir="ltr" lang="ar-EG"><div class="hint">لما الوقت يخلص، السعر القديم بيرجع لوحده والصنف بيخرج من «عروض». التاريخ بالصيغة يوم/شهر/سنة.</div></div>
         <div class="fld"><label for="fNote">ملاحظة تظهر للزبون (اختياري)</label><input id="fNote" type="text" placeholder="مثال: كيس ١ كيلو"></div>
-        <div class="fld"><label for="fPhoto">صورة الصنف (اختياري)</label><input id="fPhoto" type="file" accept="image/*"><div class="hint">الصورة بتتصغر أوتوماتيك قبل الرفع.</div><div id="photoPrev" style="margin-top:8px"></div></div>
+        <div class="fld"><label for="fPhoto">صورة الصنف (اختياري)</label><input id="fPhoto" type="file" accept="image/*" multiple style="display:none"><label class="pickbtn" for="fPhoto">📷 اختار صور من الموبايل</label><div class="hint">تقدر تختار كام صورة مع بعض، وكلهم بيتصغّروا أوتوماتيك لـ ١٠٠٠ بكسل (فمتقلقش من حجم صورة الموبايل). أول صورة هي اللي بتظهر في الكارت، والباقي بيتحرّك عليه بالسحب.</div><div id="photoPrev" style="margin-top:8px"></div></div>
         <div class="grid2">
           <div class="fld"><label for="fSort">ترتيب العرض (رقم أصغر = الأول)</label><input id="fSort" type="number" inputmode="numeric" value="0"></div>
           <div class="fld"><label>ظاهر في الموقع؟</label><div class="sw"><button type="button" id="fActive" class="on"></button><span id="fActiveL">ظاهر</span></div></div>
@@ -181,7 +192,7 @@ a{color:var(--red)}
               <div class="fld"><label for="cPrice">السعر الأصلي (ج)</label><input id="cPrice" type="number" inputmode="decimal" min="1" step="0.25" placeholder="0"></div>
               <div class="fld"><label for="cQty">الكمية</label><input id="cQty" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
             </div>
-            <div class="fld"><label for="cPhoto">صورة الصنف (اختياري)</label><input id="cPhoto" type="file" accept="image/*"><div id="cPhotoPrev" style="margin-top:6px"></div></div>
+            <div class="fld"><label for="cPhoto">صورة الصنف (اختياري)</label><input id="cPhoto" type="file" accept="image/*"><div class="hint">صورة واحدة للصنف.</div><div id="cPhotoPrev" style="margin-top:6px"></div></div>
             <div style="display:flex;gap:8px"><button class="btn pri sm" id="saveCustom" type="button">ضيف الصنف للعرض</button><button class="btn gh sm" id="cancelCustom" type="button">إلغاء</button></div>
           </div>
           <input id="bSearch" type="search" placeholder="أو دور على صنف من الكتالوج">

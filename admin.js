@@ -4,7 +4,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;
 const f=n=>Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2});
 const SECTIONS={frozen:"مجمدات",snacks:"مقرمشات وتسالي"};
 
-let PRODUCTS=[], BUNDLES=[], SETTINGS=null, editing=null, photoUrl="", editBundle=null, bSel=new Map(), bCustom=[], cPhotoUrl="";
+let PRODUCTS=[], BUNDLES=[], SETTINGS=null, editing=null, photoUrl="", photoList=[], editBundle=null, bSel=new Map(), bCustom=[], cPhotoUrl="";
 
 function msg(text,ok){
   const m=$("msg");
@@ -67,7 +67,9 @@ function renderProducts(){
 $("newProduct").onclick=()=>openForm(null);
 $("cancelProduct").onclick=()=>{$("formCard").classList.add("hide");editing=null};
 function openForm(p){
-  editing=p||null;photoUrl=p?(p.photo||""):"";
+  editing=p||null;
+  photoList=p?(Array.isArray(p.photos)&&p.photos.length?p.photos.slice():(p.photo?[p.photo]:[])):[];
+  photoUrl=photoList[0]||"";
   $("formTitle").textContent=p?"تعديل صنف":"صنف جديد";
   $("fName").value=p?p.name:"";
   $("fSection").value=p?p.section:"frozen";
@@ -105,23 +107,54 @@ function openForm(p){
 function setActive(v){$("fActive").classList.toggle("on",v);$("fActiveL").textContent=v?"ظاهر":"مخفي";$("fActive").dataset.v=v?"1":"0"}
 $("fActive").onclick=()=>setActive($("fActive").dataset.v!=="1");
 function drawPhotoPrev(){
-  $("photoPrev").innerHTML=photoUrl?'<img src="'+esc(photoUrl)+'" style="max-width:120px;border-radius:12px">':'';
+  const box=$("photoPrev");
+  if(!photoList.length){box.innerHTML='';return}
+  const n=photoList.length;
+  box.innerHTML='<div class="pgrid">'+photoList.map((u,i)=>
+    '<div class="pcell">'+(i===0?'<span class="pfirst">الأولى</span>':'')+
+      '<img src="'+esc(u)+'" alt="">'+
+      '<div class="pctl">'+
+        (i>0?'<button type="button" data-pmv="'+i+'" data-dir="-1" aria-label="قدّم الصورة">→</button>':'')+
+        (i<n-1?'<button type="button" data-pmv="'+i+'" data-dir="1" aria-label="أخّر الصورة">←</button>':'')+
+        '<button type="button" class="del" data-pdel="'+i+'" aria-label="امسح الصورة">✕</button>'+
+      '</div>'+
+    '</div>').join('')+'</div>'+
+    '<div class="hint">'+f(n)+' صورة. أول صورة هي اللي بتظهر في الكارت، والباقي بيتحرّك عليه بالسحب في الموقع.<br>← → ترتيب الصور · ✕ مسح صورة</div>';
+  box.querySelectorAll("[data-pmv]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.pmv,d=+b.dataset.dir,j=i+d;
+    if(j<0||j>=photoList.length)return;
+    const t=photoList[i];photoList[i]=photoList[j];photoList[j]=t;
+    photoUrl=photoList[0]||"";drawPhotoPrev();
+  });
+  box.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>{
+    photoList.splice(+b.dataset.pdel,1);
+    photoUrl=photoList[0]||"";drawPhotoPrev();
+  });
 }
-$("fPhoto").onchange=()=>{
-  const file=$("fPhoto").files[0];if(!file)return;
-  $("photoPrev").textContent="بنجهز الصورة...";
-  compress(file).then(async blob=>{
+$("fPhoto").onchange=async()=>{
+  const files=Array.from($("fPhoto").files||[]);
+  if(!files.length)return;
+  const box=$("photoPrev");
+  const added=[];let fail=0;
+  for(let i=0;i<files.length;i++){
+    box.innerHTML='<div class="hint">برفع صورة '+f(i+1)+' من '+f(files.length)+'...</div>';
     try{
+      const blob=await compress(files[i]);
       const t=await token();
       const name="p-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
       const r=await fetch(SB+"/storage/v1/object/photos/"+name,{method:"POST",
         headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"image/jpeg","x-upsert":"true","cache-control":"31536000"},
         body:blob});
       if(!r.ok)throw new Error("upload "+r.status);
-      photoUrl=SB+"/storage/v1/object/public/photos/"+name;
-      drawPhotoPrev();
-    }catch(e){$("photoPrev").textContent="فشل رفع الصورة، جرّب صورة تانية";photoUrl=editing?(editing.photo||""):""}
-  }).catch(()=>{$("photoPrev").textContent="مش قادر أقرا الصورة دي"});
+      photoList.push(SB+"/storage/v1/object/public/photos/"+name);
+      added.push(Math.round(blob.size/1024));
+    }catch(e){fail++}
+  }
+  $("fPhoto").value="";
+  photoUrl=photoList[0]||"";
+  drawPhotoPrev();
+  if(fail)msg(f(fail)+" صورة مفلحتش تترفع، جرّب ترفعها تاني",false);
+  else if(added.length)msg("تم رفع "+f(added.length)+" صورة ("+f(Math.min.apply(null,added))+"–"+f(Math.max.apply(null,added))+" كيلوبايت)",true);
 };
 function compress(file){
   if(window.shawhaPrepPhoto) return window.shawhaPrepPhoto(file);
@@ -146,7 +179,7 @@ $("saveProduct").onclick=async()=>{
   if(!paw&&!(unitPrice>0)){msg("اكتب سعر الصنف، أو عدد القطع في الكرتونة وسعر الكرتونة",false);return}
   if(old&&!(old>unitPrice)){msg("السعر قبل الخصم لازم يكون أكبر من السعر الحالي",false);return}
   if(paw&&!(unitPrice>0))unitPrice=0;
-  const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_grams:cGrams||null,carton_price:cPrice||null,price_after_weight:paw,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoUrl||"",sort:sort,active:$("fActive").dataset.v==="1"};
+  const body={name:name,section:section,price:unitPrice,unit:unit,allow_amount:allowAmt,carton_qty:cQty||null,carton_grams:cGrams||null,carton_price:cPrice||null,price_after_weight:paw,old_price:old?old:null,offer_start:toISO($("fStart").value),offer_end:toISO($("fEnd").value),note:note,photo:photoList[0]||"",photos:photoList.slice(),sort:sort,active:$("fActive").dataset.v==="1"};
   const btn=$("saveProduct");btn.disabled=true;btn.textContent="بيحفظ...";
   try{
     if(editing){await api("/rest/v1/products?id=eq."+encodeURIComponent(editing.id),{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)})}
@@ -276,7 +309,8 @@ $("addCustom").onclick=()=>{
 };
 $("cancelCustom").onclick=()=>$("customForm").classList.add("hide");
 $("cPhoto").onchange=()=>{
-  const file=$("cPhoto").files[0];if(!file)return;
+  const fl=$("cPhoto").files||[];if(!fl.length)return;
+  const file=fl[0], extra=fl.length-1;
   $("cPhotoPrev").textContent="بنجهز الصورة...";
   compress(file).then(async blob=>{
     try{
@@ -287,7 +321,11 @@ $("cPhoto").onchange=()=>{
         body:blob});
       if(!r.ok)throw new Error("http "+r.status);
       cPhotoUrl=SB+"/storage/v1/object/public/photos/"+name;
-      $("cPhotoPrev").innerHTML='<img src="'+esc(cPhotoUrl)+'" alt="" style="width:88px;height:88px;object-fit:contain;background:#fff;border-radius:10px">';
+      const kb=Math.round(blob.size/1024);
+      const note=extra>0
+        ? "اتحفظت الصورة الأولى بس ("+kb+" كيلوبايت). الصنف ليه صورة واحدة، فباقي "+extra+" صورة اتجاهلت."
+        : "الصورة اتصغّرت وحجمها "+kb+" كيلوبايت.";
+      $("cPhotoPrev").innerHTML='<img src="'+esc(cPhotoUrl)+'" alt="" style="width:88px;height:88px;object-fit:contain;background:#fff;border-radius:10px"><div class="hint">'+note+'</div>';
     }catch(e){$("cPhotoPrev").textContent="فشل رفع الصورة، جرّب صورة تانية";cPhotoUrl=""}
   });
 };

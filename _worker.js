@@ -6,7 +6,7 @@ const CORS = {
   'Access-Control-Allow-Headers': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS'
 };
-const PROD = '/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight&order=sort.asc,created_at.asc';
+const PROD = '/rest/v1/products?select=id,name,section,price,old_price,note,photo,sort,offer_start,offer_end,unit,allow_amount,carton_qty,carton_price,carton_grams,price_after_weight,photos&order=sort.asc,created_at.asc';
 const BUND = '/rest/v1/bundles?select=id,name,price,items,active,starts_at,ends_at,sort&order=sort.asc,created_at.asc';
 const COUNTER_OVERHEAD = 600; // bytes the counter call itself costs on Supabase egress
 
@@ -56,7 +56,11 @@ async function catalog(req, ctx, url) {
       up: 0
     };
   }
-  products.forEach(p => { p.photo = imgUrl(p.photo); });
+  products.forEach(p => {
+    p.photo = imgUrl(p.photo);
+    p.photos = Array.isArray(p.photos) ? p.photos.map(imgUrl).filter(Boolean) : [];
+    if (!p.photos.length && p.photo) p.photos = [p.photo];
+  });
   (bundles || []).forEach(b => {
     if (Array.isArray(b.items)) b.items.forEach(it => { if (it && it.photo) it.photo = imgUrl(it.photo); });
   });
